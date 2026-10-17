@@ -47,6 +47,22 @@ test('Haiku keeps its date suffix and the others do not', () => {
   assert.doesNotMatch(TIERS.deep, /-\d{8}$/);
 });
 
+test('the 5.5 generation is registered without moving a tier', () => {
+  for (const id of ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5', 'claude-fable-5-1']) {
+    assert.ok(isValidModel(id), id);
+    assert.equal(normalizeModel(id), id);
+  }
+  // Selecting one needs code changes in the app (see models.js), so no tier
+  // follows them until an app is ready.
+  assert.deepEqual(TIERS, {
+    fast: 'claude-haiku-4-5-20251001',
+    balanced: 'claude-sonnet-5',
+    deep: 'claude-opus-5',
+  });
+  assert.equal(VALID_MODELS[0], 'claude-haiku-5-5');
+  assert.deepEqual(modelCost('claude-haiku-5-5'), { input: 0.1, output: 0.5 });
+});
+
 test('cost helpers', () => {
   assert.deepEqual(modelCost('claude-sonnet-4-6'), { input: 3, output: 15 });
   assert.deepEqual(modelCost('nonsense'), modelCost(TIERS.balanced));

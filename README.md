@@ -135,7 +135,10 @@ TIERS.deep      // claude-opus-5
 ```
 
 `src/models.js` is the authority for what these point at today; the tiers were
-repointed to Opus 5 and Sonnet 5 in v0.2.0. The 4.x ids are still served and are
+repointed to Opus 5 and Sonnet 5 in v0.2.0. v0.7.0 adds Haiku 5.5, Sonnet 5.5,
+Opus 5.5 and Fable 5.1 to the registry without repointing a tier: they reject
+sampling params and prefill and think by default, so an app's call code changes
+before it selects one (see the note in `src/models.js`). The 4.x ids are still served and are
 deliberately **not** aliased onto the 5 ids, so an app that stored a literal
 `claude-sonnet-4-6` keeps getting it — storing a tier name is what makes an app
 follow the repoint.

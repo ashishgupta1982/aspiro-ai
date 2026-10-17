@@ -12,8 +12,42 @@
  * Vercel while the only central service (Command Center) is loopback-only.
  */
 
-/** Cost is USD per million tokens, checked against Anthropic's published pricing 2026-09-10. */
+/** Cost is USD per million tokens, checked against Anthropic's published pricing 2026-10-17. */
 export const MODELS = {
+  // The 5.5 generation and Fable 5.1 (added 2026-10-17) are registered, so an
+  // app can offer them, but no tier points at them yet. A repoint reaches every
+  // app that follows a tier on its next bump, and these are not drop-in for code
+  // written against Haiku 4.5: they reject non-default `temperature`, `top_p`
+  // and `top_k`, reject an assistant prefill, and think by default, so the first
+  // content block can be `thinking` and thinking counts toward `max_tokens`.
+  // Read text blocks by type, drop sampling params and set
+  // `output_config.effort` (which Haiku 4.5 rejects) before selecting one.
+  // Sonnet 5 already behaves this way.
+  'claude-fable-5-1': {
+    label: 'Fable 5.1',
+    tier: 'deep',
+    cost: { input: 10, output: 50 },
+    contextWindow: 1000000,
+  },
+  'claude-opus-5-5': {
+    label: 'Opus 5.5',
+    tier: 'deep',
+    cost: { input: 4, output: 20 },
+    contextWindow: 1000000,
+  },
+  'claude-sonnet-5-5': {
+    label: 'Sonnet 5.5',
+    tier: 'balanced',
+    cost: { input: 2, output: 10 },
+    contextWindow: 1000000,
+  },
+  // The rate for prompts up to 100k tokens. Over that it is $0.50 / $2.50.
+  'claude-haiku-5-5': {
+    label: 'Haiku 5.5',
+    tier: 'fast',
+    cost: { input: 0.1, output: 0.5 },
+    contextWindow: 1000000,
+  },
   'claude-opus-5': {
     label: 'Opus 5',
     tier: 'deep',
