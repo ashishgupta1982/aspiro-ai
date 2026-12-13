@@ -90,7 +90,8 @@ src/
 │   └── higgsfield.js  submitImage / getImageStatus (the queue shape); generateImage for scripts
 └── server/
     ├── client.js      getClient — the SDK instance
-    ├── call.js        the single-call path
+    ├── ask.js         createAsk: ask / askForData, the way to call Claude from an app
+    ├── call.js        callClaude: one call with the model named by the caller
     ├── toolLoop.js    runToolLoop
     ├── modelConfig.js the admin model-selection handler
     ├── caching.js     withCaching
@@ -108,6 +109,13 @@ list this in `transpilePackages`.
   Getting it backwards is a silent 404 — it already happened once, to every
   MoneyHub user who had selected `claude-sonnet-4-20250514`. Not an
   inconsistency to tidy up.
+- **`CURRENT_MODELS` and `TIERS` are separate on purpose.** `createAsk` sends an
+  effort setting, which Haiku 4.5 rejects, so it runs only on `CURRENT_MODELS`.
+  `TIERS` is followed by call code that still sends `temperature`, a prefill or a
+  forced tool, which the current models reject. Merge them once no app calls
+  Claude any other way than `createAsk`.
+- **No forced `tool_choice` and no hand-parsed JSON in `ask.js`.** Data comes back
+  through structured outputs, the one method every current model accepts.
 - **4.x ids are deliberately not aliased onto 5.** Both `claude-sonnet-4-6` and
   `claude-opus-4-8` are still served, so an app that pinned one keeps getting
   it. An app that wants to follow the suite stores a **tier name** — `fast`,

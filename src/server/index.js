@@ -5,6 +5,7 @@
  */
 export { getClient, resetClient } from './client.js';
 export { callClaude, textOf, wasTruncated } from './call.js';
+export { createAsk, AiError, aiErrorMessage } from './ask.js';
 export { runToolLoop } from './toolLoop.js';
 export { createModelResolver, createAdminModelsHandler } from './modelConfig.js';
 export {
@@ -22,6 +23,8 @@ export {
   TIERS,
   VALID_MODELS,
   normalizeModel,
+  CURRENT_MODELS,
+  currentModel,
   estimateCost,
   extractJson,
 } from '../index.js';

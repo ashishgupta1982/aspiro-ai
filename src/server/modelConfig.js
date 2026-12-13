@@ -22,8 +22,10 @@ const DEFAULT_TTL = 5 * 60 * 1000;
  * @param {Function} [o.saveConfig] async (partial) => void. Needed only by the
  *   admin handler.
  * @param {number}   [o.ttlMs=300000]
+ * @param {Function} [o.normalize=normalizeModel] (stored, fallback) => a sendable id.
+ *   An app that calls through `createAsk` passes `currentModel`.
  */
-export function createModelResolver({ defaults = {}, loadConfig, saveConfig, ttlMs = DEFAULT_TTL } = {}) {
+export function createModelResolver({ defaults = {}, loadConfig, saveConfig, ttlMs = DEFAULT_TTL, normalize = normalizeModel } = {}) {
   if (typeof loadConfig !== 'function') {
     throw new Error('[aspiro-ai] createModelResolver needs a loadConfig function');
   }
@@ -51,7 +53,7 @@ export function createModelResolver({ defaults = {}, loadConfig, saveConfig, ttl
   async function getModel(key) {
     const config = await stored();
     const raw = config[key] || defaults[key] || defaults[fallbackKey];
-    return normalizeModel(raw, defaults[key] || defaults[fallbackKey]);
+    return normalize(raw, defaults[key] || defaults[fallbackKey]);
   }
 
   /** Every task's effective id. */
@@ -59,7 +61,7 @@ export function createModelResolver({ defaults = {}, loadConfig, saveConfig, ttl
     const config = await stored();
     const out = {};
     for (const key of keys) {
-      out[key] = normalizeModel(config[key] || defaults[key], defaults[key]);
+      out[key] = normalize(config[key] || defaults[key], defaults[key]);
     }
     return out;
   }

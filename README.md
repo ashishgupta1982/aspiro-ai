@@ -155,6 +155,33 @@ name, and always returns something sendable.
 > inconsistency to tidy up. There is no bare `claude-haiku-4-5`, and ids from
 > 4.6 onward are rejected *with* a suffix. Getting it backwards is a silent 404.
 
+## Calling Claude
+
+```js
+// lib/claude.js in the app
+import { createAsk, textOf, aiErrorMessage } from '@aspiro/ai/server';
+import { getAIModels } from './aiModels';   // a resolver with normalize: currentModel
+
+export const { ask, askForData } = createAsk({ getModels: getAIModels });
+export { textOf, aiErrorMessage };
+```
+
+```js
+const response = await ask({ workload: 'chat', system, messages });        // textOf(response)
+const { data } = await askForData({ workload: 'general', shape, messages }); // data fits the shape
+```
+
+- Both take what `messages.create` takes, with `workload` in place of `model`,
+  and work the same on every model in `CURRENT_MODELS`.
+- `shape` is a JSON schema with an object at the top. List every property in
+  `required` unless it may be missing: at most about 24 can be optional.
+- `onText` streams the answer as it is written; `effort` and `max_tokens`
+  override the usual `medium` and 16,000 (thinking counts towards the limit).
+- A failed call throws an `AiError` with a `code`: `AI_DECLINED`, `AI_CUT_OFF`,
+  `AI_BUSY`, `AI_BAD_DATA` or `ANTHROPIC_<status>`. Show the person
+  `aiErrorMessage(err, 'your usual message')`.
+- `MODEL_CHOICES` (from `@aspiro/ai`) is the admin page's list.
+
 ## The tool loop
 
 ```js
@@ -321,7 +348,7 @@ drifting private copy of the valid-model list.
 ## Tests
 
 ```bash
-npm test     # 65 tests, node:test, no network
+npm test     # node:test, no network
 ```
 
 The tool-loop tests are the ones that matter: they encode the invariants the

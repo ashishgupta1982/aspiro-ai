@@ -149,6 +149,32 @@ export function normalizeModel(stored, fallback = TIERS.balanced) {
   return isValidModel(mapped) ? mapped : resolvedFallback;
 }
 
+/**
+ * The models the apps offer today, one per tier, for an app that calls through
+ * `createAsk` (src/server/ask.js): it works the same on each of these. Separate
+ * from TIERS, which older call code follows and these are not drop-in for.
+ */
+export const CURRENT_MODELS = {
+  fast: 'claude-haiku-5-5',
+  balanced: 'claude-sonnet-5-5',
+  deep: 'claude-opus-5-5',
+};
+
+/** An admin picker's options: `[{ value, label }]`, fastest first. */
+export const MODEL_CHOICES = [
+  { value: CURRENT_MODELS.fast, label: 'Haiku 5.5 — Fast & lightweight' },
+  { value: CURRENT_MODELS.balanced, label: 'Sonnet 5.5 — Balanced (recommended)' },
+  { value: CURRENT_MODELS.deep, label: 'Opus 5.5 — Most capable' },
+];
+
+/**
+ * As `normalizeModel`, but always one of CURRENT_MODELS: whatever was stored
+ * reads as the current model of the same tier, so no stored choice needs changing.
+ */
+export function currentModel(stored, fallback) {
+  return CURRENT_MODELS[MODELS[normalizeModel(stored, fallback)].tier];
+}
+
 /** USD per million tokens for a model id. Unknown ids price as `balanced`. */
 export function modelCost(id) {
   return (MODELS[id] || MODELS[TIERS.balanced]).cost;
