@@ -31,6 +31,14 @@ test('submitImage posts to the model path with Key auth and returns the request 
   assert.deepEqual(JSON.parse(f.calls[0].body), { prompt: 'a pie' });
 });
 
+test('submitImage posts GPT Image (Flare) to its own path, with its params', async () => {
+  const f = fakeFetch([queued]);
+  const out = await submitImage({ prompt: 'a pie', model: 'gpt-image-flare', params: { aspect_ratio: '4:3', quality: 'medium', resolution: '1k' }, credentials: CREDS, fetch: f });
+  assert.equal(out.model, 'gpt-image-flare');
+  assert.equal(f.calls[0].url, 'https://api.higgsfield.ai/marketing-studio/image/flare');
+  assert.deepEqual(JSON.parse(f.calls[0].body), { aspect_ratio: '4:3', quality: 'medium', resolution: '1k', prompt: 'a pie' });
+});
+
 test('submitImage adds hf_webhook, url-encoded, when given', async () => {
   const f = fakeFetch([queued]);
   await submitImage({ prompt: 'p', webhookUrl: 'https://app.example/api/hook?token=a b', credentials: CREDS, fetch: f });

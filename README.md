@@ -123,6 +123,9 @@ Facts from Higgsfield's docs (2026-09-29) that the design rests on:
 - **Models:** `IMAGE_MODELS` in `src/images/models.js`, the one place an image
   model id is written. `soul-v2` (the default) is the cheap text-to-image model.
   The docs list only `prompt` for it; pass anything else via `params`.
+  `gpt-image-flare` is GPT Image 2.5, far more realistic food at roughly ten
+  times the price (billed per token): pass `model` and its `params`
+  (`aspect_ratio`, `quality`, `resolution`), as CookBook does.
 
 ## Models
 
