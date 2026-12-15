@@ -349,7 +349,7 @@ caching helpers are a separate decision and remain largely unadopted.
 | CookBook, DoIt, Tutor App, RunCoach, MoneyHub, ChessMaster | `createModelResolver` | `api/admin/ai-models.js` |
 | VocabularyBuilder | `createModelResolver`, one task (`general`) | `api/admin/ai-models.js` |
 | GolfSoc | `createModelResolver` | `api/admin/super/ai-models.js` — nested, not at the usual path |
-| GamePad | `createModelResolver` | **none, deliberately** — the app has no admin role |
+| GamePad | `createModelResolver`, one task per game (`quiz`, `travelBingo`, `egyptGuide`) | `api/admin/ai-models.js` |
 
 **ChessMaster and RunCoach kept their legacy `_id: 'ai-models'` config
 document, and VocabularyBuilder its `AppSettings.aiModel`**, so adopting the
