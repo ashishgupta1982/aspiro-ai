@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   MODELS, TIERS, VALID_MODELS, normalizeModel, isValidModel,
-  modelCost, estimateCost, modelOptions, extractJson,
+  modelCost, estimateCost, extractJson,
 } from '../src/index.js';
 
 test('every tier points at a real model', () => {
@@ -69,12 +69,6 @@ test('cost helpers', () => {
   // 1M in + 1M out on Sonnet = $3 + $15
   assert.equal(estimateCost('claude-sonnet-4-6', 1_000_000, 1_000_000), 18);
   assert.equal(estimateCost('claude-sonnet-4-6', 0, 0), 0);
-});
-
-test('modelOptions gives an admin picker its rows', () => {
-  const rows = modelOptions();
-  assert.equal(rows.length, VALID_MODELS.length);
-  assert.ok(rows.every((r) => r.id && r.label && r.tier && r.cost));
 });
 
 test('extractJson: direct, fenced and prose-prefixed', () => {

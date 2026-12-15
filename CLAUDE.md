@@ -85,6 +85,7 @@ src/
 ├── index.js       TIERS, normalizeModel, estimateCost — safe to import anywhere
 ├── models.js      the registry: live ids, retired ids, aliases, tier pointers
 ├── json.js        extractJson
+├── adminModels.js loadModelSettings / saveModelSettings: the admin page's side
 ├── images/        generateImage on Higgsfield — its own provider, its own entry
 │   ├── models.js      IMAGE_MODELS: the one place an image model id is written
 │   └── higgsfield.js  submitImage / getImageStatus (the queue shape); generateImage for scripts
@@ -93,7 +94,7 @@ src/
     ├── ask.js         createAsk: ask / askForData, the way to call Claude from an app
     ├── call.js        callClaude: one call with the model named by the caller
     ├── toolLoop.js    runToolLoop
-    ├── modelConfig.js the admin model-selection handler
+    ├── modelConfig.js the model resolver and the admin route
     ├── caching.js     withCaching
     └── rateLimit.js
 ```
@@ -135,6 +136,15 @@ list this in `transpilePackages`.
   id, a retired one or a tier name. Anything stored in an app's database was
   valid once and must not become a 404 later — that is the whole reason the
   retired-id map exists.
+
+- **Model settings have one shape each way.** The route answers
+  `{ models, options }` and takes `{ task: modelId }`, nothing else; pages go
+  through `loadModelSettings` / `saveModelSettings` and draw `options`, never a
+  list of their own. With one shape, a page that sends the wrong thing gets a
+  400 instead of a save of something else under a "Saved." message.
+- **`choices` is per app because call code differs.** An app on `createAsk`
+  offers `CURRENT_MODELS`; one still sending `temperature` or a prefill offers
+  only models that accept them. A save outside `choices` is refused.
 
 ## Gotchas
 

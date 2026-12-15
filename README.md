@@ -180,7 +180,7 @@ const { data } = await askForData({ workload: 'general', shape, messages }); // 
 - A failed call throws an `AiError` with a `code`: `AI_DECLINED`, `AI_CUT_OFF`,
   `AI_BUSY`, `AI_BAD_DATA` or `ANTHROPIC_<status>`. Show the person
   `aiErrorMessage(err, 'your usual message')`.
-- `MODEL_CHOICES` (from `@aspiro/ai`) is the admin page's list.
+- The admin page's list comes from the server: see *Model configuration*.
 
 ## The tool loop
 
@@ -218,6 +218,9 @@ What stays in your app: tool definitions, executors, system prompts, and
 ```js
 const models = createModelResolver({
   defaults: { chat: 'claude-sonnet-4-6', parsing: TIERS.fast },
+  // What the admin page offers and a save accepts. Leave it out to offer
+  // CURRENT_MODELS; an app on older call code lists the 4.x ids it can send.
+  choices: ['claude-haiku-4-5-20251001', 'claude-sonnet-4-6', 'claude-opus-4-8'],
   loadConfig: async () => (await AppConfig.findById('ai-models').lean())?.aiModels,
   saveConfig: async (partial) => AppConfig.findByIdAndUpdate(
     'ai-models',
@@ -238,12 +241,25 @@ authoritative answer, not the source.
 `requireAdmin(req, res)` returns the user, or `null` *after sending its own
 response* to deny — the same contract as `resolveOwner` in `@aspiro/media`.
 
-The GET response is a deliberate superset (`{ ...models, models, aiModels,
-defaults, validModels, options }`) because the five existing admin pages read
-three different shapes. That keeps every one of them working untouched.
+Every default must be one of the `choices`, or the resolver throws at start.
 
-Config is cached for 5 minutes, so a change takes up to that long to reach a
-warm instance.
+**The admin page** reads and saves through the two helpers, and draws the
+picker in its own style:
+
+```js
+import { loadModelSettings, saveModelSettings } from '@aspiro/ai';
+
+const { models, options } = await loadModelSettings();      // options: [{ value, label }]
+const saved = await saveModelSettings({ chat: 'claude-opus-4-8' });   // same shape back
+```
+
+Both take the route as a second argument when it is not `/api/admin/ai-models`,
+and throw the server's message when a save is refused. The route answers
+`{ models, options }` and takes only `{ task: modelId }`: an unknown key or a
+model the app does not offer is a 400 and nothing is written.
+
+Config is cached for the resolver's `ttlMs` (5 minutes unless set), so another
+warm instance can show the old choice for up to that long.
 
 ## Rate limiting
 

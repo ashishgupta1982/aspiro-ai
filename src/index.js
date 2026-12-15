@@ -18,11 +18,10 @@ export {
   isValidModel,
   normalizeModel,
   CURRENT_MODELS,
-  MODEL_CHOICES,
   currentModel,
   modelCost,
   estimateCost,
-  modelOptions,
 } from './models.js';
 
 export { extractJson } from './json.js';
+export { loadModelSettings, saveModelSettings } from './adminModels.js';

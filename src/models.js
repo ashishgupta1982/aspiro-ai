@@ -160,12 +160,19 @@ export const CURRENT_MODELS = {
   deep: 'claude-opus-5-5',
 };
 
-/** An admin picker's options: `[{ value, label }]`, fastest first. */
-export const MODEL_CHOICES = [
-  { value: CURRENT_MODELS.fast, label: 'Haiku 5.5 — Fast & lightweight' },
-  { value: CURRENT_MODELS.balanced, label: 'Sonnet 5.5 — Balanced (recommended)' },
-  { value: CURRENT_MODELS.deep, label: 'Opus 5.5 — Most capable' },
-];
+const TIER_BLURBS = {
+  fast: 'Fast & lightweight',
+  balanced: 'Balanced (recommended)',
+  deep: 'Most capable',
+};
+
+/**
+ * An admin picker's rows for these ids: `[{ value, label }]`, in the order
+ * given. The admin handler sends these as `options`; a page never builds its own.
+ */
+export function modelChoices(ids) {
+  return ids.map((id) => ({ value: id, label: `${MODELS[id].label} — ${TIER_BLURBS[MODELS[id].tier]}` }));
+}
 
 /**
  * As `normalizeModel`, but always one of CURRENT_MODELS: whatever was stored
@@ -187,9 +194,4 @@ export function modelCost(id) {
 export function estimateCost(id, inputTokens = 0, outputTokens = 0) {
   const cost = modelCost(id);
   return (inputTokens * cost.input + outputTokens * cost.output) / 1_000_000;
-}
-
-/** Registry rows for an admin picker: `[{ id, label, tier, cost }]`, cheapest first. */
-export function modelOptions() {
-  return VALID_MODELS.map((id) => ({ id, ...MODELS[id] }));
 }

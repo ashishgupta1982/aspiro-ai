@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createAsk, AiError, aiErrorMessage } from '../src/server/ask.js';
 import { createModelResolver } from '../src/server/modelConfig.js';
-import { CURRENT_MODELS, MODEL_CHOICES, MODELS, currentModel } from '../src/index.js';
+import { CURRENT_MODELS, MODELS, currentModel } from '../src/index.js';
 
 const getModels = async () => ({ chat: CURRENT_MODELS.fast });
 const text = (t) => ({ type: 'text', text: t });
@@ -135,9 +135,8 @@ test('currentModel reads any stored id, tier or rubbish as a model on offer', ()
   for (const id of Object.values(CURRENT_MODELS)) assert.equal(currentModel(id), id);
 });
 
-test('every current model is in the registry at its own tier, and is offered', () => {
+test('every current model is in the registry at its own tier', () => {
   for (const [tier, id] of Object.entries(CURRENT_MODELS)) assert.equal(MODELS[id].tier, tier);
-  assert.deepEqual(MODEL_CHOICES.map((c) => c.value), Object.values(CURRENT_MODELS));
 });
 
 test('a resolver given currentModel moves old choices up', async () => {

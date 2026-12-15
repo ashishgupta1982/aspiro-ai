@@ -1,4 +1,4 @@
-import { normalizeModel, VALID_MODELS, MODELS } from '../models.js';
+import { normalizeModel, isValidModel, CURRENT_MODELS, modelChoices } from '../models.js';
 
 const DEFAULT_TTL = 5 * 60 * 1000;
 
@@ -24,14 +24,30 @@ const DEFAULT_TTL = 5 * 60 * 1000;
  * @param {number}   [o.ttlMs=300000]
  * @param {Function} [o.normalize=normalizeModel] (stored, fallback) => a sendable id.
  *   An app that calls through `createAsk` passes `currentModel`.
+ * @param {string[]} [o.choices=CURRENT_MODELS] the model ids the admin page
+ *   offers, and the only ones a save accepts. An app whose call code sends
+ *   `temperature` or a prefill lists models that accept them (the 4.x ids).
+ *   Every default must be one of them, or the picker would show a blank.
  */
-export function createModelResolver({ defaults = {}, loadConfig, saveConfig, ttlMs = DEFAULT_TTL, normalize = normalizeModel } = {}) {
+export function createModelResolver({
+  defaults = {}, loadConfig, saveConfig, ttlMs = DEFAULT_TTL, normalize = normalizeModel,
+  choices = Object.values(CURRENT_MODELS),
+} = {}) {
   if (typeof loadConfig !== 'function') {
     throw new Error('[aspiro-ai] createModelResolver needs a loadConfig function');
+  }
+  for (const id of choices) {
+    if (!isValidModel(id)) throw new Error(`[aspiro-ai] choices: unknown model ${id}`);
   }
 
   const keys = Object.keys(defaults);
   const fallbackKey = keys[0];
+  for (const key of keys) {
+    const id = normalize(defaults[key], defaults[key]);
+    if (!choices.includes(id)) {
+      throw new Error(`[aspiro-ai] default for ${key} (${id}) is not one of the choices`);
+    }
+  }
   let cache = null;
   let cachedAt = 0;
 
@@ -79,17 +95,18 @@ export function createModelResolver({ defaults = {}, loadConfig, saveConfig, ttl
     cachedAt = 0;
   }
 
-  return { getModel, getModels, setModels, invalidate, defaults, keys };
+  return { getModel, getModels, setModels, invalidate, defaults, keys, choices };
 }
 
 /**
- * The admin GET/PUT route, which five apps had each written out by hand.
+ * The admin GET/PUT route. One shape each way, read and sent by
+ * `loadModelSettings` / `saveModelSettings` (src/adminModels.js):
  *
- * The response is a deliberate superset. Those five clients read three
- * different shapes — bare `{ task: id }`, `{ aiModels }`, and
- * `{ models, defaults, validModels }` — so returning all three keeps every
- * existing admin page working untouched. Canonical fields are written last, so
- * a task literally named `models` cannot shadow them.
+ * - GET answers `{ models, options }`.
+ * - PUT takes `{ task: modelId }` (all tasks or some) and answers the same as
+ *   GET. A key that is not a task, or a model that is not one of the choices,
+ *   is refused with 400 and nothing is written, so a page sending the wrong
+ *   shape fails loudly instead of saving something else.
  *
  * @param {object}   o
  * @param {object}   o.resolver      from createModelResolver.
@@ -102,6 +119,7 @@ export function createAdminModelsHandler({ resolver, requireAdmin } = {}) {
   if (typeof requireAdmin !== 'function') {
     throw new Error('[aspiro-ai] createAdminModelsHandler needs a requireAdmin function');
   }
+  const options = modelChoices(resolver.choices);
 
   return async function adminModelsHandler(req, res) {
     if (!['GET', 'PUT'].includes(req.method)) {
@@ -118,37 +136,24 @@ export function createAdminModelsHandler({ resolver, requireAdmin } = {}) {
       return undefined;
     }
 
-    const respond = (models) =>
-      res.status(200).json({
-        ...models,
-        models,
-        aiModels: models,
-        defaults: resolver.defaults,
-        validModels: VALID_MODELS,
-        options: VALID_MODELS.map((id) => ({ id, label: MODELS[id].label })),
-      });
+    const respond = async () => res.status(200).json({ models: await resolver.getModels(), options });
 
-    if (req.method === 'GET') {
-      return respond(await resolver.getModels());
+    if (req.method === 'GET') return respond();
+
+    const body = req.body;
+    if (!body || typeof body !== 'object' || Array.isArray(body) || !Object.keys(body).length) {
+      return res.status(400).json({ error: 'Send { task: modelId }' });
     }
-
-    // PUT — accept either a bare map or { aiModels: {...} }.
-    const body = req.body?.aiModels || req.body || {};
-    const update = {};
-    for (const key of resolver.keys) {
-      const value = body[key];
-      if (value === undefined || value === null) continue;
-      if (typeof value !== 'string' || !VALID_MODELS.includes(value)) {
-        return res.status(400).json({ error: `Unsupported model for ${key}: ${value}` });
+    for (const [key, value] of Object.entries(body)) {
+      if (!resolver.keys.includes(key)) {
+        return res.status(400).json({ error: `Unknown setting: ${key}` });
       }
-      update[key] = value;
+      if (!resolver.choices.includes(value)) {
+        return res.status(400).json({ error: `${value} is not offered for ${key}` });
+      }
     }
 
-    if (!Object.keys(update).length) {
-      return res.status(400).json({ error: 'Nothing to update' });
-    }
-
-    await resolver.setModels(update);
-    return respond(await resolver.getModels());
+    await resolver.setModels(body);
+    return respond();
   };
 }
