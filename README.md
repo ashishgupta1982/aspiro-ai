@@ -347,13 +347,12 @@ caching helpers are a separate decision and remain largely unadopted.
 | App | Model config | Admin surface |
 |---|---|---|
 | CookBook, DoIt, Tutor App, RunCoach, MoneyHub, ChessMaster | `createModelResolver` | `api/admin/ai-models.js` |
+| VocabularyBuilder | `createModelResolver`, one task (`general`) | `api/admin/ai-models.js` |
 | GolfSoc | `createModelResolver` | `api/admin/super/ai-models.js` — nested, not at the usual path |
 | GamePad | `createModelResolver` | **none, deliberately** — the app has no admin role |
-| VocabularyBuilder | registry only (`isValidModel`, `normalizeModel`) | none |
 
-**VocabularyBuilder keeps its own `AppSettings` single-global-model shape on
-purpose** — don't migrate it to the resolver for consistency. **ChessMaster and
-RunCoach kept their legacy `_id: 'ai-models'` config document**, so adopting the
+**ChessMaster and RunCoach kept their legacy `_id: 'ai-models'` config
+document, and VocabularyBuilder its `AppSettings.aiModel`**, so adopting the
 resolver needed no data migration; the resolver takes the app's own
 `loadConfig`/`saveConfig`, which is what makes that possible.
 
