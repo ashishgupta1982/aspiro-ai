@@ -19,9 +19,10 @@ export {
   normalizeModel,
   CURRENT_MODELS,
   currentModel,
+  EFFORTS,
   modelCost,
   estimateCost,
 } from './models.js';
 
 export { extractJson } from './json.js';
-export { loadModelSettings, saveModelSettings } from './adminModels.js';
+export { loadModelSettings, saveModelSettings, saveEffortSettings } from './adminModels.js';

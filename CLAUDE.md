@@ -138,10 +138,14 @@ list this in `transpilePackages`.
   retired-id map exists.
 
 - **Model settings have one shape each way.** The route answers
-  `{ models, options }` and takes `{ task: modelId }`, nothing else; pages go
-  through `loadModelSettings` / `saveModelSettings` and draw `options`, never a
-  list of their own. With one shape, a page that sends the wrong thing gets a
+  `{ models, options, efforts, effortOptions }` and takes `{ task: modelId }`
+  and/or `efforts: { task: effort }`, nothing else; pages go through
+  `loadModelSettings` / `saveModelSettings` / `saveEffortSettings` and draw
+  `options` and `effortOptions`, never a list of their own. With one shape, a page that sends the wrong thing gets a
   400 instead of a save of something else under a "Saved." message.
+- **Effort is a setting per task, stored beside its model** (`efforts`, written
+  whole so a `$set` per key cannot drop the others). `createAsk` reads it through
+  `getEfforts`; a call's own `effort` still wins.
 - **`choices` is per app because call code differs.** An app on `createAsk`
   offers `CURRENT_MODELS`; one still sending `temperature` or a prefill offers
   only models that accept them. A save outside `choices` is refused.

@@ -178,8 +178,13 @@ const { data } = await askForData({ workload: 'general', shape, messages }); // 
   and work the same on every model in `CURRENT_MODELS`.
 - `shape` is a JSON schema with an object at the top. List every property in
   `required` unless it may be missing: at most about 24 can be optional.
-- `onText` streams the answer as it is written; `effort` and `max_tokens`
-  override the usual `medium` and 16,000 (thinking counts towards the limit).
+- `onText` streams the answer as it is written; `max_tokens` overrides the
+  usual 16,000 (thinking counts towards the limit).
+- **Effort** (how hard the model thinks first: `low`, `medium`, `high`) is the
+  workload's own admin setting when `createAsk` is given the resolver's
+  `getEfforts` (`createAsk({ getModels, getEfforts })`), else `medium`. A call's
+  `effort` overrides it. Thinking is most of a slow answer's time: a chat on
+  `medium` spent seconds on it before a two-line reply.
 - A failed call throws an `AiError` with a `code`: `AI_DECLINED`, `AI_CUT_OFF`,
   `AI_BUSY`, `AI_BAD_DATA` or `ANTHROPIC_<status>`. Show the person
   `aiErrorMessage(err, 'your usual message')`.
@@ -236,6 +241,12 @@ const models = createModelResolver({
 export default createAdminModelsHandler({ resolver: models, requireAdmin });
 ```
 
+**Effort per task:** `effortDefaults: { chat: 'low' }` sets a task's fallback
+(the rest think at `medium`), and the admin page can change each. Efforts are
+stored in the same config, under `efforts` (`{ chat: 'low' }`), written whole by
+`setEfforts`; no task may be called `efforts`. Only `CURRENT_MODELS` take an
+effort, so an app on older call code does not draw the picker.
+
 `defaults` are **fallbacks, not a description of production**. Once an admin
 saves anything the stored value wins. RunCoach's stored config had every
 workload on Haiku while its defaults file said Sonnet — the admin page is the
@@ -250,16 +261,18 @@ Every default must be one of the `choices`, or the resolver throws at start.
 picker in its own style:
 
 ```js
-import { loadModelSettings, saveModelSettings } from '@aspiro/ai';
+import { loadModelSettings, saveModelSettings, saveEffortSettings } from '@aspiro/ai';
 
-const { models, options } = await loadModelSettings();      // options: [{ value, label }]
+const { models, options, efforts, effortOptions } = await loadModelSettings();  // options: [{ value, label }]
 const saved = await saveModelSettings({ chat: 'claude-opus-4-8' });   // same shape back
+await saveEffortSettings({ chat: 'low' });                            // same shape back
 ```
 
-Both take the route as a second argument when it is not `/api/admin/ai-models`,
+All take the route as a second argument when it is not `/api/admin/ai-models`,
 and throw the server's message when a save is refused. The route answers
-`{ models, options }` and takes only `{ task: modelId }`: an unknown key or a
-model the app does not offer is a 400 and nothing is written.
+`{ models, options, efforts, effortOptions }` and takes `{ task: modelId }`
+and/or `{ efforts: { task: effort } }`: an unknown key, a model the app does not
+offer or an effort not in `EFFORTS` is a 400 and nothing is written.
 
 Config is cached for the resolver's `ttlMs` (5 minutes unless set), so another
 warm instance can show the old choice for up to that long.

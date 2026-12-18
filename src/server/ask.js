@@ -52,24 +52,29 @@ function closed(schema) {
  * @param {object}   o
  * @param {Function} o.getModels  async () => ({ workload: modelId }), a resolver's
  *   `getModels`. Only CURRENT_MODELS ids: older ones reject the effort setting.
- * @param {string}   [o.effort='medium']  how hard the model thinks before it answers.
+ * @param {Function} [o.getEfforts] async () => ({ workload: effort }), a resolver's
+ *   `getEfforts`: each workload thinks as hard as its admin setting says.
+ * @param {string}   [o.effort='medium']  the effort for a workload `getEfforts`
+ *   does not name, or when there is no `getEfforts`.
  * @param {object}   [o.client]           override the singleton (tests).
  * @returns {{ ask: Function, askForData: Function }}
  */
-export function createAsk({ getModels, effort: usualEffort = 'medium', client } = {}) {
+export function createAsk({ getModels, getEfforts, effort: usualEffort = 'medium', client } = {}) {
   if (typeof getModels !== 'function') throw new Error('[aspiro-ai] createAsk needs a getModels function');
 
   /**
    * One call. Takes what `messages.create` takes, with `workload` in place of
-   * `model`. Throws an AiError when the model declines, or runs out of room
+   * `model`, and `effort` only to override the workload's own. Throws an AiError when the model declines, or runs out of room
    * part-way, so half an answer is never used as a whole one.
    *
    * `onText`, if given, is called with each piece of the answer as it is
    * written. The whole response is still returned at the end.
    */
-  async function ask({ workload, effort = usualEffort, output_config: output, onText, ...request }) {
+  async function ask({ workload, effort: asked, output_config: output, onText, ...request }) {
     const model = (await getModels())[workload];
     if (!model) throw new Error(`[aspiro-ai] no model for the workload "${workload}"`);
+    // A call's own effort, else the workload's setting, else the usual.
+    const effort = asked || (getEfforts && (await getEfforts())[workload]) || usualEffort;
     const { messages } = client || getClient();
     const params = { max_tokens: MAX_TOKENS, ...request, model, output_config: { effort, ...output } };
 

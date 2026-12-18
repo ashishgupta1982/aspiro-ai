@@ -124,14 +124,16 @@ function adminSetup() {
   return { store, resolver, handler };
 }
 
-test('GET answers { models, options } and nothing else', async () => {
+test('GET answers models, efforts and their options, and nothing else', async () => {
   const { handler } = adminSetup();
   const res = fakeRes();
   await handler({ method: 'GET' }, res);
 
   assert.equal(res.statusCode, 200);
-  assert.deepEqual(Object.keys(res.body).sort(), ['models', 'options']);
+  assert.deepEqual(Object.keys(res.body).sort(), ['effortOptions', 'efforts', 'models', 'options']);
   assert.deepEqual(res.body.models, DEFAULTS);
+  assert.deepEqual(res.body.efforts, { chat: 'medium', parsing: 'medium' });
+  assert.deepEqual(res.body.effortOptions.map((o) => o.value), ['low', 'medium', 'high']);
   assert.deepEqual(res.body.options.map((o) => o.value), CHOICES);
   assert.equal(res.body.options[1].label, 'Sonnet 4.6 — Balanced (recommended)');
 });
@@ -206,4 +208,52 @@ test('unsupported methods get 405 and an Allow header', async () => {
   await handler({ method: 'DELETE' }, res);
   assert.equal(res.statusCode, 405);
   assert.deepEqual(res.headers.Allow, ['GET', 'PUT']);
+});
+
+test('efforts fall back to effortDefaults, then medium; a saved one wins', async () => {
+  const store = {};
+  const r = createModelResolver({
+    defaults: DEFAULTS, choices: CHOICES, effortDefaults: { chat: 'low' },
+    loadConfig: async () => ({ ...store }),
+    saveConfig: async (partial) => Object.assign(store, partial),
+  });
+  assert.deepEqual(await r.getEfforts(), { chat: 'low', parsing: 'medium' });
+  await r.setEfforts({ parsing: 'high' });
+  assert.deepEqual(store.efforts, { chat: 'low', parsing: 'high' });
+  assert.deepEqual(await r.getEfforts(), { chat: 'low', parsing: 'high' });
+});
+
+test('a stored effort no longer offered reads as the default', async () => {
+  const r = createModelResolver({
+    defaults: DEFAULTS, choices: CHOICES,
+    loadConfig: async () => ({ efforts: { chat: 'max', parsing: 'low' } }),
+  });
+  assert.deepEqual(await r.getEfforts(), { chat: 'medium', parsing: 'low' });
+});
+
+test('effortDefaults must name tasks and real efforts, and no task is called efforts', () => {
+  const loadConfig = async () => null;
+  assert.throws(() => createModelResolver({ defaults: DEFAULTS, choices: CHOICES, loadConfig, effortDefaults: { nope: 'low' } }), /not a task/);
+  assert.throws(() => createModelResolver({ defaults: DEFAULTS, choices: CHOICES, loadConfig, effortDefaults: { chat: 'max' } }), /not one of/);
+  assert.throws(() => createModelResolver({ defaults: { efforts: CHOICES[0] }, choices: CHOICES, loadConfig }), /cannot be called "efforts"/);
+});
+
+test('PUT saves efforts beside the models, keeping the others', async () => {
+  const { handler, store } = adminSetup();
+  const res = fakeRes();
+  await handler({ method: 'PUT', body: { chat: 'claude-opus-4-8', efforts: { chat: 'low' } } }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(store.chat, 'claude-opus-4-8');
+  assert.deepEqual(store.efforts, { chat: 'low', parsing: 'medium' });
+  assert.deepEqual(res.body.efforts, { chat: 'low', parsing: 'medium' });
+});
+
+test('PUT refuses an effort that is not offered or a task that does not exist, writing nothing', async () => {
+  for (const efforts of [{ chat: 'max' }, { nope: 'low' }, {}, ['low']]) {
+    const { handler, store } = adminSetup();
+    const res = fakeRes();
+    await handler({ method: 'PUT', body: { efforts } }, res);
+    assert.equal(res.statusCode, 400);
+    assert.deepEqual(store, {});
+  }
 });

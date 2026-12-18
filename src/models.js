@@ -170,6 +170,23 @@ const TIER_BLURBS = {
  * An admin picker's rows for these ids: `[{ value, label }]`, in the order
  * given. The admin handler sends these as `options`; a page never builds its own.
  */
+/**
+ * How hard a model thinks before it answers (the API's `output_config.effort`),
+ * lightest first. Only CURRENT_MODELS take it. More effort is slower and costs
+ * more, since the thinking is paid for as output.
+ */
+export const EFFORTS = ['low', 'medium', 'high'];
+const EFFORT_LABELS = {
+  low: 'Low — fastest, least thinking',
+  medium: 'Medium — the usual',
+  high: 'High — slowest, most thinking',
+};
+
+/** The admin page's effort list: `[{ value, label }]`. */
+export function effortChoices() {
+  return EFFORTS.map((value) => ({ value, label: EFFORT_LABELS[value] }));
+}
+
 export function modelChoices(ids) {
   return ids.map((id) => ({ value: id, label: `${MODELS[id].label} — ${TIER_BLURBS[MODELS[id].tier]}` }));
 }

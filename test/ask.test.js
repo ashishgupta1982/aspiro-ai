@@ -48,6 +48,27 @@ test('a call can set its own limit and effort', async () => {
   assert.equal('effort' in client.sent[0], false);
 });
 
+test('each workload thinks as hard as its setting says, and a call can still override it', async () => {
+  const getEfforts = async () => ({ chat: 'low', plan: 'high' });
+  const models = async () => ({ chat: CURRENT_MODELS.fast, plan: CURRENT_MODELS.balanced, other: CURRENT_MODELS.fast });
+  const client = fake(reply([text('hi')]));
+  const { ask } = createAsk({ getModels: models, getEfforts, client });
+  await ask({ workload: 'chat', messages: [] });
+  await ask({ workload: 'plan', messages: [] });
+  await ask({ workload: 'other', messages: [] });
+  await ask({ workload: 'chat', effort: 'high', messages: [] });
+  assert.deepEqual(client.sent.map((p) => p.output_config.effort), ['low', 'high', 'medium', 'high']);
+});
+
+test('the efforts of a resolver reach the call', async () => {
+  const r = createModelResolver({
+    defaults: { chat: 'fast' }, normalize: currentModel, effortDefaults: { chat: 'low' }, loadConfig: async () => null,
+  });
+  const client = fake(reply([text('hi')]));
+  await createAsk({ getModels: r.getModels, getEfforts: r.getEfforts, client }).ask({ workload: 'chat', messages: [] });
+  assert.equal(client.sent[0].output_config.effort, 'low');
+});
+
 test('an unknown workload is a clear error, not a call with no model', async () => {
   const client = fake(reply([]));
   await assert.rejects(createAsk({ getModels, client }).ask({ workload: 'nope', messages: [] }), /no model for the workload "nope"/);
