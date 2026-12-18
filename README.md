@@ -221,6 +221,38 @@ What stays in your app: tool definitions, executors, system prompts, and
 > **`max_tokens` values are deliberate.** They were tuned per use case over
 > time. The package never supplies one.
 
+## AI chat
+
+An app's chat (Basil, Let's Do It's assistant) is a turn on the server and a
+few pieces both sides share.
+
+```js
+import { shapeTurns, imageBlock, splitFollowUps } from '@aspiro/ai';   // pure: pages can use them
+import { runChatTurn } from '@aspiro/ai/server';
+
+const turns = shapeTurns(req.body.messages);          // null when there is no question
+const photo = imageBlock(req.body.image);             // throws a message fit to show
+const { text, endedOnShowing } = await runChatTurn({
+  ask,                                                 // the app's createAsk ask: model and effort per workload
+  system,
+  messages,                                            // as Claude takes them
+  tools,
+  execute: async (name, input, { beside }) => run(name, input),
+  shownOnly: ['propose_experiences', 'show_my_items'], // tools that only put things on screen
+  keepTextWith: ['show_my_items'],                     // their turn's text starts the reply
+});
+const { text: reply, followUps } = splitFollowUps(cleanCitations(text));
+```
+
+- **A turn that only showed things ends there** when every call in it is in
+  `shownOnly`, none failed or returned `keepGoing: true`, no web search is still
+  under way, and it wrote its answer beside them. That saves the call that would
+  only add a closing line.
+- Return `keepGoing: true` from `execute` when Claude must hear back, for
+  example when cards it proposed were dropped. The key is not sent to Claude.
+- The reply comes back raw: the app strips citations its own way and takes the
+  follow-ups off with `splitFollowUps`.
+
 ## Model configuration
 
 ```js

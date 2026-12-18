@@ -25,4 +25,5 @@ export {
 } from './models.js';
 
 export { extractJson } from './json.js';
+export { MAX_TURNS, shapeTurns, imageBlock, splitFollowUps } from './chat.js';
 export { loadModelSettings, saveModelSettings, saveEffortSettings } from './adminModels.js';
