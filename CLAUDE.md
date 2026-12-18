@@ -1,7 +1,9 @@
 # @aspiro/ai
 
 How every app talks to Claude: the model registry, the tool loop, rate limiting,
-opt-in prompt caching and JSON extraction. Server-side only, ESM, no build step.
+opt-in prompt caching and JSON extraction, and the AI chat every app shares (its
+server turn, and its window on the page in `/chat`). ESM, no build step: the apps
+transpile it (`transpilePackages`). Everything but `/chat` is server-side or pure.
 Eleven apps depend on it, so the model registry here decides which model eleven
 products actually call.
 
@@ -86,6 +88,7 @@ src/
 ├── models.js      the registry: live ids, retired ids, aliases, tier pointers
 ├── json.js        extractJson
 ├── chat.js        shapeTurns, imageBlock, splitFollowUps: a chat's shared pieces, pure
+├── chat/          the chat on the page (React, `@aspiro/ai/chat`): ChatProvider, ChatPanel, CardRow, the guard for an app's modals, chat.css
 ├── adminModels.js loadModelSettings / saveModelSettings: the admin page's side
 ├── images/        generateImage on Higgsfield — its own provider, its own entry
 │   ├── models.js      IMAGE_MODELS: the one place an image model id is written
@@ -101,8 +104,9 @@ src/
     └── rateLimit.js
 ```
 
-**Three entry points:** `@aspiro/ai` (pure, no SDK), `/server`, and `/images`
-(Higgsfield, server-only, plain `fetch` — no SDK dependency). Consuming apps
+**Four entry points:** `@aspiro/ai` (pure, no SDK), `/server`, `/images`
+(Higgsfield, server-only, plain `fetch` — no SDK dependency), and `/chat` (React,
+the chat window; React is an optional peer, so a server-only app needs none). Consuming apps
 list this in `transpilePackages`.
 
 ## Rules that must not be undone
@@ -148,6 +152,10 @@ list this in `transpilePackages`.
 - **Effort is a setting per task, stored beside its model** (`efforts`, written
   whole so a `$set` per key cannot drop the others). `createAsk` reads it through
   `getEfforts`; a call's own `effort` still wins.
+- **The chat is one package, not a new one** (Ash: no more shared
+  packages). Its behaviour is shared; its look is CSS variables and its words,
+  avatar, cards and pills are props, so the apps do not look alike. A fix to how
+  the chat behaves goes here, never into one app's copy.
 - **`choices` is per app because call code differs.** An app on `createAsk`
   offers `CURRENT_MODELS`; one still sending `temperature` or a prefill offers
   only models that accept them. A save outside `choices` is refused.

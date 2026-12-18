@@ -1,6 +1,6 @@
 {
   "name": "@aspiro/ai",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "Shared AI integration for the Aspiro app suite. Claude: tool loops, model config, JSON recovery, durable rate limiting. Images: Higgsfield generation.",
   "type": "module",
   "license": "MIT",
@@ -11,16 +11,26 @@
   "exports": {
     ".": "./src/index.js",
     "./server": "./src/server/index.js",
-    "./images": "./src/images/index.js"
+    "./images": "./src/images/index.js",
+    "./chat": "./src/chat/index.js",
+    "./chat/chat.css": "./src/chat/chat.css"
   },
   "scripts": {
     "test": "node --test test/*.test.js"
   },
   "peerDependencies": {
-    "@anthropic-ai/sdk": "^0.36.0"
+    "@anthropic-ai/sdk": "^0.36.0",
+    "react": ">=18",
+    "react-dom": ">=18"
   },
   "peerDependenciesMeta": {
     "@anthropic-ai/sdk": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
       "optional": true
     }
   },

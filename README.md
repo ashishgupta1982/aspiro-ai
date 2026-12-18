@@ -253,6 +253,56 @@ const { text: reply, followUps } = splitFollowUps(cleanCitations(text));
 - The reply comes back raw: the app strips citations its own way and takes the
   follow-ups off with `splitFollowUps`.
 
+## The chat on the page (`@aspiro/ai/chat`)
+
+The chat window every app shares, React. The behaviour is the package's; the
+look, words, avatar, cards and extra pills are the app's.
+
+```js
+// pages/_app.js
+import '@aspiro/ai/chat/chat.css';
+import { ChatProvider } from '@aspiro/ai/chat';
+<ChatProvider closeOn={router.asPath.split('?')[0]}>…</ChatProvider>
+
+// the app's chat
+import { ChatPanel, CardRow, useChat, useChatScreen, keepsOpen } from '@aspiro/ai/chat';
+<ChatPanel
+  storageKey={`app:chat:${userId}`}
+  send={async ({ history, photo, context }) => {   // the app's server call
+    const data = await post('/api/chat', { messages: history, image: photo, screen });
+    return { text: data.reply, followUps: data.followUps, ideas: data.ideas };
+  }}
+  avatar={<img src="/icon-192.png" alt="" />}
+  title="Your AI assistant"
+  subtitle={`Looking at: ${where}`}
+  suggestions={pillsForThePage}
+  actions={(api) => [{ key: 'web', label: 'Search the web', icon: Globe, onClick: () => api.run({ … }) }]}
+  renderText={(text) => <ReactMarkdown>{text}</ReactMarkdown>}
+  renderExtras={(m, i, api, where) => where === 'below' && m.ideas && <CardRow>{…}</CardRow>}
+  className="app-chat"                              // the app's look: CSS variables
+/>
+```
+
+- **On a phone** it opens as a speech bubble over the dimmed page, above the
+  button that opened it, with Expand for the whole screen; as a bubble that
+  button closes it (the app shows its cross on it), full screen its own cross
+  does. `openChat({ full: true })` / `askChat(q, ctx, { full: true })` open it
+  full. **From 768px** it is a window above the button at the bottom right.
+- **The look** is CSS variables on the panel: `--ac-bg`, `--ac-ink`,
+  `--ac-text`, `--ac-muted`, `--ac-accent`, `--ac-accent-strong`,
+  `--ac-accent-soft`, `--ac-accent-ring`, `--ac-user` (the person's bubble),
+  `--ac-head`, `--ac-shadow`, `--ac-word` (the thinking line's shine),
+  `--ac-font`, `--ac-z`; and where the bubble stands, `--ac-phone-foot` /
+  `--ac-phone-tail` (the button's centre from the panel's right), `--ac-low-*`
+  (`low`: the button at the screen's foot), `--ac-wide-*`.
+- **An app's modal** that closes on a tap outside lets the chat's taps
+  through: `onInteractOutside={(e) => { if (keepsOpen(e)) e.preventDefault(); }}`.
+- `api` (to `actions` and `renderExtras`): `messages`, `busy`, `wide`,
+  `bubble`, `ask(q, context)`, `run({ userText, work, thinking })` for an app's
+  own step (Search the web), `patchMessage(i, change)`, `close()`.
+- The conversation is kept on the device under `storageKey` until New (the
+  last 30 messages, a photo only as a mark).
+
 ## Model configuration
 
 ```js
