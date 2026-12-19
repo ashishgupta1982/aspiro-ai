@@ -42,6 +42,11 @@
   z-index: var(--ac-z);
   display: flex;
   flex-direction: column;
+  /* Always takes its own taps. An app's modal open under it (Radix's, an
+     item's details) turns pointer events off on everything else in the body,
+     so without this the chat's taps and scrolls fell through to the page
+     behind (Let's Do It, 2026-12-19). */
+  pointer-events: auto;
   background: var(--ac-bg);
   color: var(--ac-text);
   font-family: var(--ac-font);
