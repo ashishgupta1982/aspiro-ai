@@ -42,11 +42,6 @@
   z-index: var(--ac-z);
   display: flex;
   flex-direction: column;
-  /* Always takes its own taps. An app's modal open under it (Radix's, an
-     item's details) turns pointer events off on everything else in the body,
-     so without this the chat's taps and scrolls fell through to the page
-     behind (Let's Do It, 2026-12-19). */
-  pointer-events: auto;
   background: var(--ac-bg);
   color: var(--ac-text);
   font-family: var(--ac-font);
@@ -55,6 +50,7 @@
 }
 .ac-panel *, .ac-panel *::before, .ac-panel *::after { box-sizing: border-box; }
 .ac-panel p { margin: 0; }
+.ac-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .ac-panel button { font: inherit; cursor: pointer; border: 0; background: none; padding: 0; color: inherit; -webkit-tap-highlight-color: transparent; }
 .ac-panel button:disabled { cursor: default; }
 

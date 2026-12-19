@@ -156,6 +156,11 @@ list this in `transpilePackages`.
   packages). Its behaviour is shared; its look is CSS variables and its words,
   avatar, cards and pills are props, so the apps do not look alike. A fix to how
   the chat behaves goes here, never into one app's copy.
+- **The chat panel is a non-modal Radix dialog, as the apps' own chats were.**
+  Radix's layers are what keep it working over an app's modal (taps, focus,
+  Escape); a plain portal lost all three. `@radix-ui/react-dialog` is a peer
+  dependency so it is the app's own copy: two copies do not see each other's
+  layers. Don't rebuild it without Radix or patch around a layer problem.
 - **`choices` is per app because call code differs.** An app on `createAsk`
   offers `CURRENT_MODELS`; one still sending `temperature` or a prefill offers
   only models that accept them. A save outside `choices` is refused.

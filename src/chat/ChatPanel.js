@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import * as Dialog from '@radix-ui/react-dialog';
 import { useChat } from './ChatProvider.js';
 import { readConversation, saveConversation, patchMessage, askError, DEFAULT_LABELS } from './conversation.js';
 import { photoToDataUrl } from './photo.js';
@@ -20,6 +20,11 @@ const CLOSING_MS = 240;
  * screen (the provider's `full`); as a bubble that button closes it, full
  * screen its own cross does. From tablet width it is a window above the
  * button at the bottom right. Non-modal: a tap outside does not close it.
+ *
+ * It is a non-modal Radix dialog (the app's own @radix-ui/react-dialog, a peer
+ * dependency), as the apps' own chats were, so it is one of Radix's layers:
+ * over an app's Radix modal (an item's details) it takes its own taps, the
+ * modal's focus trap pauses under it, and Escape closes it first.
  *
  * The conversation is kept on the device (`storageKey`) until New. An answer
  * is the app's `send` (the server call), returning the assistant's message:
@@ -134,8 +139,6 @@ export function ChatPanel({
   const close = useCallback(() => chat?.setOpen(false), [chat]);
   const compact = !messages.length && !busy;
 
-  // Escape closes it, from inside
-  const onKeyDown = (e) => { if (e.key === 'Escape') close(); };
   // Empty, it is a box to type in, so the keyboard comes up; with a
   // conversation, the page keeps the focus
   useEffect(() => {
@@ -283,22 +286,26 @@ export function ChatPanel({
     className,
   ].filter(Boolean).join(' ');
 
-  const node = (
-    <>
+  // Open until its closing animation is over (`shown`); `state` drives it.
+  return (
+    <Dialog.Root open onOpenChange={(next) => { if (!next) close(); }} modal={false}>
+      <Dialog.Portal>
       {/* The page shows through behind the bubble, a little dimmed, so it
           reads as over the page; the app's bar and button stay above */}
       {bubble && <div aria-hidden="true" className="ac-dim" data-state={state} />}
-      <div
+      <Dialog.Content
         ref={(el) => { ownScroll(el); if (typeof panelRef === 'function') panelRef(el); }}
-        role="dialog"
-        aria-modal="false"
-        aria-label={typeof title === 'string' ? title : 'Chat'}
+        aria-describedby={undefined}
         {...{ [KEEP_OPEN]: '' }}
         data-state={state}
-        onKeyDown={onKeyDown}
+        // A tap outside never closes it; its button does
+        onInteractOutside={(e) => e.preventDefault()}
+        // The box takes the focus itself when it is empty (above)
+        onOpenAutoFocus={(e) => e.preventDefault()}
         style={keys && panel ? { bottom: keys.lift + 8, maxHeight: `calc(${keys.room}px - 1.5rem - env(safe-area-inset-top, 0px))` } : undefined}
         className={panelClasses}
       >
+        <Dialog.Title className="ac-sr">{typeof title === 'string' ? title : 'Chat'}</Dialog.Title>
         {/* As a window or bubble, its tail, down at the button; gone while the
             keyboard is up, when the button is behind it */}
         {panel && <span aria-hidden="true" className={`ac-tail ${keys ? 'ac-tail-off' : ''}`} />}
@@ -459,9 +466,8 @@ export function ChatPanel({
             </form>
           </div>
         </div>
-      </div>
-    </>
+      </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
-
-  return createPortal(node, document.body);
 }

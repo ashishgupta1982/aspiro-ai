@@ -258,6 +258,13 @@ const { text: reply, followUps } = splitFollowUps(cleanCitations(text));
 The chat window every app shares, React. The behaviour is the package's; the
 look, words, avatar, cards and extra pills are the app's.
 
+The panel is a non-modal Radix dialog, from the app's own
+`@radix-ui/react-dialog` (a peer dependency, so it shares the app's copy). That
+makes it one of Radix's layers: over the app's Radix modal it takes its own taps,
+the modal's focus trap pauses under it, and Escape closes it first. The modal
+still needs `keepsOpen` in its `onInteractOutside`, so a tap in the chat does
+not close it.
+
 ```js
 // pages/_app.js
 import '@aspiro/ai/chat/chat.css';
