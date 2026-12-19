@@ -29,8 +29,10 @@ const CLOSING_MS = 240;
  * @param {string}   p.storageKey   where the conversation is kept (per person).
  * @param {Function} p.send         async ({ history, question, photo, context }) =>
  *   the assistant's message. Throw an Error with a message to show.
- * @param {node}     p.avatar       the assistant's picture (header, and small beside answers).
- * @param {node}     [p.smallAvatar] beside answers; `avatar` when not given.
+ * @param {node}     p.avatar       the assistant's picture, in the header.
+ * @param {node}     [p.smallAvatar] a small picture beside each answer and the
+ *   thinking line. None unless given: the header already says who is talking,
+ *   and answers get the whole width.
  * @param {node}     p.title        the header's name.
  * @param {node}     [p.subtitle]   under it (what it is looking at).
  * @param {node}     [p.emptyTitle] a phone's full screen, nothing said yet.
@@ -263,7 +265,7 @@ export function ChatPanel({
   const pills = busy ? [] : compact ? suggestions : (last?.role === 'assistant' && last.followUps) || [];
   const extraPills = !busy && !compact && last?.role === 'assistant' && actions ? actions(api) || [] : [];
   const box = typeof placeholder === 'function' ? placeholder({ photo: Boolean(photo) }) : placeholder;
-  const Small = smallAvatar ?? avatar;
+  const Small = smallAvatar ?? null;
   const Send = icons.send;
   const Camera = icons.camera;
   const Close = icons.close;
