@@ -1,5 +1,8 @@
 import { textOf } from './call.js';
 
+/** Sent with each tool result of a turn whose text was kept for the reply. */
+export const ALREADY_SHOWN = 'What you wrote with this call is already shown to them as the start of your reply: do not repeat or contradict it; add only what is missing, or nothing.';
+
 /**
  * One turn of an app's AI chat: the question in, the answer out, with any tools
  * run in between. Calls go through the app's own `ask` (createAsk), so each one
@@ -17,7 +20,11 @@ import { textOf } from './call.js';
  *     closing line, at 1.5 to 2.5 seconds (Let's Do It, 2026-12-18).
  *   - **What it wrote beside a call can be kept** (`keepTextWith`): it often
  *     answers there and then adds only a closing line. Kept text starts the
- *     reply; the last turn's text follows.
+ *     reply; the last turn's text follows. It is kept whatever the call
+ *     answered, failed or asking to go on included: the answer was written
+ *     either way (Let's Do It, 2026-12-19: a card that could not show threw
+ *     away a whole answer). Every result of that turn then tells the model
+ *     (`ALREADY_SHOWN`), so it adds only what is missing.
  *
  * The app keeps its tools, their executors, the prompt and how the reply is
  * cleaned (citations, follow-ups): those are product, not plumbing.
@@ -94,7 +101,9 @@ export async function runChatTurn({
 
     const beside = textOf(response).trim();
     let onlyShown = true;
-    let keptBeside = false;
+    // What it wrote beside a call kept for the reply starts it, whatever the call answers.
+    const keptBeside = Boolean(beside) && calls.some((b) => keepText.has(b.name));
+    if (keptBeside) said.push(beside);
     const results = [];
     for (const block of calls) {
       toolsUsed.push(block.name);
@@ -110,15 +119,12 @@ export async function runChatTurn({
       const failed = Boolean(result && typeof result === 'object' && result.error);
       const goOn = Boolean(result && typeof result === 'object' && result.keepGoing);
       if (!shown.has(block.name) || failed || goOn) onlyShown = false;
-      if (keepText.has(block.name) && !failed && beside && !keptBeside) {
-        said.push(beside);
-        keptBeside = true;
-      }
       let sent = result;
       if (goOn) {
         const { keepGoing, ...rest } = result;
         sent = rest;
       }
+      if (keptBeside) sent = sent && typeof sent === 'object' ? { ...sent, alreadyShown: ALREADY_SHOWN } : { result: sent, alreadyShown: ALREADY_SHOWN };
       results.push({ type: 'tool_result', tool_use_id: block.id, content: JSON.stringify(sent) });
     }
 

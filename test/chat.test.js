@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { shapeTurns, imageBlock, splitFollowUps, MAX_TURNS } from '../src/index.js';
-import { runChatTurn } from '../src/server/chatTurn.js';
+import { runChatTurn, ALREADY_SHOWN } from '../src/server/chatTurn.js';
 
 const text = (t) => ({ type: 'text', text: t });
 const call = (name, input = {}, id = name) => ({ type: 'tool_use', id, name, input });
@@ -118,6 +118,30 @@ test('text kept beside a call starts the reply, once', async () => {
     ask: again.ask, system: 's', messages: [], keepTextWith: ['items'], shownOnly: ['items'], execute: async () => ({ shown: ['Zoo'] }),
   });
   assert.equal(ended.text, 'Saturday you have the zoo.');
+});
+
+test('text beside a call that failed is kept, and the model is told it is shown', async () => {
+  const { ask, sent } = scripted(
+    reply([text('Yes, from about 8 it suits children.'), call('items')], 'tool_use'),
+    reply([text('It is already on your list.')]),
+  );
+  const out = await runChatTurn({
+    ask, system: 's', messages: [], keepTextWith: ['items'], shownOnly: ['items'],
+    execute: async () => ({ error: 'None of those ids is on their list.' }),
+  });
+  assert.equal(out.text, 'Yes, from about 8 it suits children.\n\nIt is already on your list.');
+  const back = JSON.parse(sent[1].messages.at(-1).content[0].content);
+  assert.equal(back.error, 'None of those ids is on their list.');
+  assert.equal(back.alreadyShown, ALREADY_SHOWN);
+});
+
+test('text beside a look-up only is not kept', async () => {
+  const { ask } = scripted(
+    reply([text('Let me check.'), call('search')], 'tool_use'),
+    reply([text('Here it is.')]),
+  );
+  const out = await runChatTurn({ ask, system: 's', messages: [], keepTextWith: ['items'], execute: async () => ({ found: 1 }) });
+  assert.equal(out.text, 'Here it is.');
 });
 
 test('a tool that throws answers with its error, and the turn goes on', async () => {
