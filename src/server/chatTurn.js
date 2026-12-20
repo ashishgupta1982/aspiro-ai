@@ -44,6 +44,8 @@ export const ALREADY_SHOWN = 'What you wrote with this call is already shown to 
  * @param {number}   [o.maxIterations=5]
  * @param {Function} [o.onProgress]  (step) => void: 'searching', or a tool's name.
  * @param {string}   [o.label='chat'] for the log.
+ * @param {object}   [o.usage]   `{ user, feature }`, passed on to each `ask` for
+ *   its usage record (usage.js).
  * @returns {Promise<{ text: string, response: object, toolsUsed: string[],
  *   iterations: number, calls: number, exhausted: boolean, endedOnShowing: boolean,
  *   usage: { input: number, output: number } }>} `text` is the reply, raw
@@ -61,6 +63,7 @@ export async function runChatTurn({
   maxIterations = 5,
   onProgress,
   label = 'chat',
+  usage: usageFor,
 } = {}) {
   if (typeof ask !== 'function') throw new Error('[aspiro-ai] runChatTurn needs the app\'s ask');
   if (typeof execute !== 'function') throw new Error('[aspiro-ai] runChatTurn needs an execute function');
@@ -77,7 +80,7 @@ export async function runChatTurn({
   const send = async () => {
     callCount += 1;
     const n = callCount;
-    const response = await ask({ workload, system, tools, messages: working });
+    const response = await ask({ workload, system, tools, messages: working, ...(usageFor ? { usage: usageFor } : {}) });
     usage.input += response.usage?.input_tokens || 0;
     usage.output += response.usage?.output_tokens || 0;
     console.log(`[${label}] call ${n}: stop=${response.stop_reason} | types=${response.content.map((b) => b.type).join(',')} | in=${response.usage?.input_tokens} out=${response.usage?.output_tokens}`);

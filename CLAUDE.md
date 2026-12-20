@@ -101,6 +101,7 @@ src/
     ├── chatTurn.js    runChatTurn: one turn of an app's AI chat, through the app's ask
     ├── modelConfig.js the model resolver and the admin route
     ├── caching.js     withCaching
+    ├── usage.js       usageRecord, usageCost, createUsageStore: what each call used, per person and feature
     └── rateLimit.js
 ```
 
@@ -173,3 +174,7 @@ list this in `transpilePackages`.
 - **`npm test` is `node:test`** — no framework.
 - **Rate limiting is per app**, using the app's own bucket; this package does
   not hold shared state.
+- **Usage records are numbers only, and never break an answer.** `onUsage` is
+  awaited (a serverless route ends with its last call) but its failure is
+  only logged. Command Center reads each app's `aiusagedays`, so its shape
+  (`createUsageStore`) is a contract: add fields, never rename them.

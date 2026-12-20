@@ -8,6 +8,7 @@ export { callClaude, textOf, wasTruncated } from './call.js';
 export { createAsk, AiError, aiErrorMessage } from './ask.js';
 export { runToolLoop } from './toolLoop.js';
 export { runChatTurn } from './chatTurn.js';
+export { usageRecord, usageCost, createUsageStore, londonDay } from './usage.js';
 export { createModelResolver, createAdminModelsHandler } from './modelConfig.js';
 export {
   windowStart,

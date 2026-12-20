@@ -1,4 +1,5 @@
 import { getClient } from './client.js';
+import { usageRecord } from './usage.js';
 import { textOf } from './call.js';
 
 /**
@@ -57,9 +58,15 @@ function closed(schema) {
  * @param {string}   [o.effort='medium']  the effort for a workload `getEfforts`
  *   does not name, or when there is no `getEfforts`.
  * @param {object}   [o.client]           override the singleton (tests).
+ * @param {string}   [o.app]              the app's id, on each usage record.
+ * @param {Function} [o.onUsage]          async (record) => …, after every call
+ *   that came back (usage.js usageRecord): what it used, for whom
+ *   (`usage: { user, feature }` on the call). Awaited so it is not lost when
+ *   a route ends, but a failure is only logged: it never breaks an answer.
+ *   `createUsageStore(collection)` is the usual one.
  * @returns {{ ask: Function, askForData: Function }}
  */
-export function createAsk({ getModels, getEfforts, effort: usualEffort = 'medium', client } = {}) {
+export function createAsk({ getModels, getEfforts, effort: usualEffort = 'medium', client, app = '', onUsage } = {}) {
   if (typeof getModels !== 'function') throw new Error('[aspiro-ai] createAsk needs a getModels function');
 
   /**
@@ -70,7 +77,17 @@ export function createAsk({ getModels, getEfforts, effort: usualEffort = 'medium
    * `onText`, if given, is called with each piece of the answer as it is
    * written. The whole response is still returned at the end.
    */
-  async function ask({ workload, effort: asked, output_config: output, onText, ...request }) {
+  // What a call used, to the app's onUsage; never in the way of the answer.
+  const report = async (workload, model, usage, response) => {
+    if (typeof onUsage !== 'function') return;
+    try {
+      await onUsage(usageRecord({ app, usage, workload, model, response }));
+    } catch (err) {
+      console.error('[aspiro-ai] usage not recorded:', err?.message || err);
+    }
+  };
+
+  async function ask({ workload, effort: asked, output_config: output, onText, usage, ...request }) {
     const model = (await getModels())[workload];
     if (!model) throw new Error(`[aspiro-ai] no model for the workload "${workload}"`);
     // A call's own effort, else the workload's setting, else the usual.
@@ -93,6 +110,8 @@ export function createAsk({ getModels, getEfforts, effort: usualEffort = 'medium
       });
     }
 
+    // Cut off or declined, it was still paid for.
+    await report(workload, model, usage, response);
     const debug = { model, stop_reason: response.stop_reason, usage: response.usage };
     if (response.stop_reason === 'refusal') {
       throw new AiError('AI_DECLINED', 'The model declined this request', { ...debug, category: response.stop_details?.category });

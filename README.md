@@ -190,6 +190,36 @@ const { data } = await askForData({ workload: 'general', shape, messages }); // 
   `aiErrorMessage(err, 'your usual message')`.
 - The admin page's list comes from the server: see *Model configuration*.
 
+## Usage per person
+
+Every call can be recorded for the person and feature it was for, so an app
+knows what each user's AI costs (to see how it scales, and where a paid tier
+may be needed). Numbers only: never what was asked or answered.
+
+```js
+import { createAsk, createUsageStore } from '@aspiro/ai/server';
+
+const store = createUsageStore(mongoose.connection.collection('aiusagedays'));
+export const { ask, askForData } = createAsk({ getModels, getEfforts, app: 'doit', onUsage: store });
+
+await ask({ workload: 'chat', messages, usage: { user: userId, feature: 'assistant' } });
+```
+
+- `usage` (`{ user, feature }`) is never sent to Claude. `runChatTurn` takes it
+  too and passes it to each call. No `usage`: `user: ''`, feature = workload.
+- `onUsage(record)` runs after every call that came back, cut off or declined
+  included: `{ app, user, feature, workload, model, input, output, cacheRead,
+  cacheWrite, webSearches, costUsd, at }`. It is awaited, so a route's last
+  call is not lost, but a failure is only logged.
+- `createUsageStore(collection)` keeps one document per person, feature and
+  London day, `_id` `"user:feature:YYYY-MM-DD"`, adding `calls`, the token
+  counts, `webSearches`, `costUsd` and `models.<id>`. About 300 bytes a day
+  each: keep them as long as wanted.
+- `costUsd` is `usageCost` at public prices, cache reads at a tenth of input,
+  writes at 1.25 times, a web search at a cent: a gauge, not an invoice.
+- An app that knows the person only deep in a request can fill `usage` from
+  its own request scope (Let's Do It: `lib/aiUsage.js`, AsyncLocalStorage).
+
 ## The tool loop
 
 ```js
