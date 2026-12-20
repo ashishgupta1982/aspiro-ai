@@ -158,3 +158,17 @@ test('the loop stops at maxIterations', async () => {
   assert.equal(out.exhausted, true);
   assert.equal(out.calls, 3);
 });
+
+test('reply: false ends a shown-only turn even with nothing written', async () => {
+  const { ask } = scripted(reply([call('cards', { ideas: [1, 2] })], 'tool_use'));
+  const out = await runChatTurn({ ask, system: 's', messages: [], shownOnly: ['cards'], reply: false, execute: async () => ({ shown: 2 }) });
+  assert.equal(out.calls, 1);
+  assert.equal(out.endedOnShowing, true);
+  assert.equal(out.text, '');
+});
+
+test('reply: false still goes on when the cards asked to', async () => {
+  const { ask } = scripted(reply([call('cards')], 'tool_use'), reply([text('Done.')]));
+  const out = await runChatTurn({ ask, system: 's', messages: [], shownOnly: ['cards'], reply: false, execute: async () => ({ shown: 0, keepGoing: true }) });
+  assert.equal(out.calls, 2);
+});

@@ -41,11 +41,11 @@ export const MODELS = {
     cost: { input: 2, output: 10 },
     contextWindow: 1000000,
   },
-  // The rate for prompts up to 100k tokens. Over that it is $0.50 / $2.50.
+  // `over`: a call whose prompt passes 100k tokens is priced at these rates, whole.
   'claude-haiku-5-5': {
     label: 'Haiku 5.5',
     tier: 'fast',
-    cost: { input: 0.1, output: 0.5 },
+    cost: { input: 0.1, output: 0.5, over: { tokens: 100000, input: 0.5, output: 2.5 } },
     contextWindow: 1000000,
   },
   'claude-opus-5': {

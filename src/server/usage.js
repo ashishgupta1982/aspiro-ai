@@ -23,7 +23,9 @@ export const londonDay = (at = new Date()) => at.toLocaleDateString('en-CA', { t
  * and web searches, at public prices. A gauge, not an invoice.
  */
 export function usageCost(model, { input = 0, output = 0, cacheRead = 0, cacheWrite = 0, webSearches = 0 } = {}) {
-  const cost = modelCost(model);
+  const base = modelCost(model);
+  // A model with a long-prompt rate prices the whole call at it once the prompt passes its line.
+  const cost = base.over && input + cacheRead + cacheWrite > base.over.tokens ? base.over : base;
   const tokens = input * cost.input + output * cost.output
     + cacheRead * cost.input * CACHE_READ + cacheWrite * cost.input * CACHE_WRITE;
   return tokens / 1_000_000 + webSearches * WEB_SEARCH;

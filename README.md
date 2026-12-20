@@ -216,7 +216,9 @@ await ask({ workload: 'chat', messages, usage: { user: userId, feature: 'assista
   counts, `webSearches`, `costUsd` and `models.<id>`. About 300 bytes a day
   each: keep them as long as wanted.
 - `costUsd` is `usageCost` at public prices, cache reads at a tenth of input,
-  writes at 1.25 times, a web search at a cent: a gauge, not an invoice.
+  writes at 1.25 times, a web search at a cent: a gauge, not an invoice. A
+  model with a long-prompt rate (`cost.over`, Haiku 5.5 past 100k tokens)
+  prices the whole call at it.
 - An app that knows the person only deep in a request can fill `usage` from
   its own request scope (Let's Do It: `lib/aiUsage.js`, AsyncLocalStorage).
 
@@ -277,7 +279,8 @@ const { text: reply, followUps } = splitFollowUps(cleanCitations(text));
 - **A turn that only showed things ends there** when every call in it is in
   `shownOnly`, none failed or returned `keepGoing: true`, no web search is still
   under way, and it wrote its answer beside them. That saves the call that would
-  only add a closing line.
+  only add a closing line. Pass `reply: false` when the page shows only the
+  cards: the turn then ends there with or without words.
 - Return `keepGoing: true` from `execute` when Claude must hear back, for
   example when cards it proposed were dropped. The key is not sent to Claude.
 - The reply comes back raw: the app strips citations its own way and takes the

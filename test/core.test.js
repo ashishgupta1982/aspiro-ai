@@ -60,7 +60,7 @@ test('the 5.5 generation is registered without moving a tier', () => {
     deep: 'claude-opus-5',
   });
   assert.equal(VALID_MODELS[0], 'claude-haiku-5-5');
-  assert.deepEqual(modelCost('claude-haiku-5-5'), { input: 0.1, output: 0.5 });
+  assert.deepEqual(modelCost('claude-haiku-5-5'), { input: 0.1, output: 0.5, over: { tokens: 100000, input: 0.5, output: 2.5 } });
 });
 
 test('cost helpers', () => {

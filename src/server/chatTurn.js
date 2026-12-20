@@ -17,7 +17,10 @@ export const ALREADY_SHOWN = 'What you wrote with this call is already shown to 
  *     back. When every call in a turn is one of them, none failed or asked to go
  *     on (`keepGoing`), no web search is still under way, and the turn wrote its
  *     answer beside them, that text is the reply. Asking again only ever added a
- *     closing line, at 1.5 to 2.5 seconds (Let's Do It, 2026-12-18).
+ *     closing line, at 1.5 to 2.5 seconds (Let's Do It, 2026-12-18). With
+ *     `reply: false` (the caller shows the cards and no words) it ends there
+ *     even with nothing written: the closing call would only write an intro
+ *     nobody sees.
  *   - **What it wrote beside a call can be kept** (`keepTextWith`): it often
  *     answers there and then adds only a closing line. Kept text starts the
  *     reply; the last turn's text follows. It is kept whatever the call
@@ -41,6 +44,8 @@ export const ALREADY_SHOWN = 'What you wrote with this call is already shown to 
  *   call (the key is not sent to Claude).
  * @param {string[]} [o.shownOnly]   tools that only put something on screen.
  * @param {string[]} [o.keepTextWith] tools whose turn's text is kept for the reply.
+ * @param {boolean}  [o.reply=true]  false when the caller shows no words: a
+ *   turn that only showed things ends there, written or not.
  * @param {number}   [o.maxIterations=5]
  * @param {Function} [o.onProgress]  (step) => void: 'searching', or a tool's name.
  * @param {string}   [o.label='chat'] for the log.
@@ -60,6 +65,7 @@ export async function runChatTurn({
   execute,
   shownOnly = [],
   keepTextWith = [],
+  reply = true,
   maxIterations = 5,
   onProgress,
   label = 'chat',
@@ -131,7 +137,7 @@ export async function runChatTurn({
       results.push({ type: 'tool_result', tool_use_id: block.id, content: JSON.stringify(sent) });
     }
 
-    if (onlyShown && beside && serverCalls <= serverResults) {
+    if (onlyShown && (beside || !reply) && serverCalls <= serverResults) {
       // This turn's text is the reply; it may already be kept above.
       if (said[said.length - 1] === beside) said.pop();
       endedOnShowing = true;
