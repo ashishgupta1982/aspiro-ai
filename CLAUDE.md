@@ -29,18 +29,15 @@ A provider abstraction built before there is a second provider is a guess, and
 it would make each of those things worse. **If a second provider ever lands it
 gets its own entry point** — don't pre-emptively generalise this one.
 
-**`/images` is that second provider** (v0.3.0, 2026-09-29): Higgsfield image
-generation, first for CookBook's recipe photos. It shares nothing with the
+**`/images` is that second provider**: Higgsfield image generation. It shares nothing with the
 Claude core but the registry rule — `src/images/models.js` is the one place an
 image model id is written. Two things to keep true:
 
 - **It returns a URL, never bytes.** Downloading is a URL fetch, and URL fetches
-  stay in the apps behind their SSRF guards (the same line `@aspiro/media` drew
-  in its v0.3.0). The app copies the result with `uploadBuffer`.
+  stay in the apps behind their SSRF guards, as in `@aspiro/media`. The app copies the result with `uploadBuffer`.
 - **Never cancel on a timeout.** Only a *queued* job can be cancelled; a
   processing one runs on, holds one of the account's 2 concurrency slots, and
-  is charged on completion. v0.3.0 cancelled at 50s and the first CookBook
-  backfill lost 9 of 20 photos to it (2026-09-29). Submit, store the id,
+  is charged on completion, so the photo is paid for and lost. Submit, store the id,
   collect by webhook or status check.
 - **It bills a prepaid Higgsfield API balance** (`HF_CREDENTIALS`, from
   console.higgsfield.ai). A Higgsfield web/CLI subscription's credits are not
@@ -52,7 +49,7 @@ image model id is written. Two things to keep true:
 *and* that app's pin is bumped:
 
 ```jsonc
-"@aspiro/ai": "https://github.com/ashishgupta1982/aspiro-ai/archive/refs/tags/v0.3.0.tar.gz"
+"@aspiro/ai": "https://github.com/ashishgupta1982/aspiro-ai/archive/refs/tags/vX.Y.Z.tar.gz"
 ```
 
 Never `github:owner/repo` — npm writes `git+ssh://` into the lockfile and the
@@ -97,7 +94,7 @@ src/
     ├── client.js      getClient — the SDK instance
     ├── ask.js         createAsk: ask / askForData, the way to call Claude from an app
     ├── call.js        callClaude: one call with the model named by the caller
-    ├── toolLoop.js    runToolLoop (older call path; a chat uses chatTurn.js)
+    ├── toolLoop.js    runToolLoop: no app calls it any more; a chat uses chatTurn.js
     ├── chatTurn.js    runChatTurn: one turn of an app's AI chat, through the app's ask
     ├── modelConfig.js the model resolver and the admin route
     ├── caching.js     withCaching
@@ -114,9 +111,7 @@ list this in `transpilePackages`.
 
 - **`fast` carries a date suffix and the others do not.** There is no bare
   `claude-haiku-4-5`, and ids from 4.6 onward are rejected *with* a suffix.
-  Getting it backwards is a silent 404 — it already happened once, to every
-  MoneyHub user who had selected `claude-sonnet-4-20250514`. Not an
-  inconsistency to tidy up.
+  Getting it backwards is a silent 404. Not an inconsistency to tidy up.
 - **`CURRENT_MODELS` and `TIERS` are separate on purpose.** `createAsk` sends an
   effort setting, which Haiku 4.5 rejects, so it runs only on `CURRENT_MODELS`.
   `TIERS` is followed by call code that still sends `temperature`, a prefill or a
@@ -153,8 +148,7 @@ list this in `transpilePackages`.
 - **Effort is a setting per task, stored beside its model** (`efforts`, written
   whole so a `$set` per key cannot drop the others). `createAsk` reads it through
   `getEfforts`; a call's own `effort` still wins.
-- **The chat is one package, not a new one** (Ash: no more shared
-  packages). Its behaviour is shared; its look is CSS variables and its words,
+- **The chat lives here, not in a package of its own:** no new shared packages. Its behaviour is shared; its look is CSS variables and its words,
   avatar, cards and pills are props, so the apps do not look alike. A fix to how
   the chat behaves goes here, never into one app's copy.
 - **The chat panel is a non-modal Radix dialog, as the apps' own chats were.**

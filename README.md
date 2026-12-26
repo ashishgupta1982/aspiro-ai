@@ -1,8 +1,9 @@
 # @aspiro/ai
 
-Shared AI integration for the Aspiro app suite: the Claude tool-use loop, central
-model configuration, JSON recovery, and durable rate limiting — plus, as its own
-entry point, image generation on Higgsfield (`@aspiro/ai/images`).
+Shared AI integration for the Aspiro app suite: how an app calls Claude, central
+model configuration, usage per person, durable rate limiting and the AI chat
+(`@aspiro/ai/chat`) — plus, as its own entry point, image generation on
+Higgsfield (`@aspiro/ai/images`).
 
 Sibling to [`@aspiro/auth`](https://github.com/ashishgupta1982/aspiro-auth) and
 [`@aspiro/media`](https://github.com/ashishgupta1982/aspiro-media). Install it;
@@ -16,61 +17,31 @@ is an Anthropic concept, and `extractJson` handles Anthropic's specific habit of
 fencing JSON in Markdown. That is deliberate. A provider abstraction built
 before there is a second provider is a guess, and it would make every one of
 those things worse. A second provider gets its own entry point — which is what
-`/images` is (v0.3.0).
-
-## Why this exists
-
-Eight apps each call Claude. Four grew their own tool-use loop — CookBook 292
-lines, DoIt 377, RunCoach 361, GolfSoc 80 — running the **same algorithm** and
-differing only in tool definitions, `max_tokens`, and which safety nets they
-happened to have. Five wrote out the same admin model-config route by hand.
-
-Where the copies drifted, they drifted on things that fail quietly:
-
-**Model ids went stale in the database.** When Anthropic retired
-`claude-sonnet-4-20250514`, every MoneyHub user who had selected it got a 404
-until someone noticed and patched that one app. 113 hardcoded ids across 43
-files meant there was no other way to fix it. `normalizeModel` now heals a stale
-stored value on read, so no data migration is ever needed.
-
-**The admin model picker never worked in production in three apps.** CookBook,
-DoIt and Tutor App persisted their config with `fs.writeFileSync` into
-`src/config/aiModels.json` — at runtime. On Vercel `/var/task` is read-only, so
-the save threw `EROFS`; even had it written, the change would vanish at the next
-cold start and never reach another instance. `createModelResolver` takes a
-storage hook so those apps can move to the Mongo document RunCoach and
-chessMaster already use.
-
-**One missing `tool_result` is a hard 400.** Claude can emit several `tool_use`
-blocks in one turn. The API rejects the next request with "tool_use ids were
-found without tool_result blocks" if even one is unanswered. CookBook documented
-this carefully. GolfSoc's copy had no per-tool error handling at all, so a
-single throwing tool killed the whole request.
-
-**Taking the first text block truncated answers.** Server-side web search
-returns many small text blocks, one per citation segment. Three apps used
-`.find(b => b.type === 'text')` and silently returned the first fragment.
+`/images` is.
 
 ## Install
 
 ```jsonc
 // package.json
 "dependencies": {
-  "@aspiro/ai": "https://github.com/ashishgupta1982/aspiro-ai/archive/refs/tags/v0.3.0.tar.gz",
+  "@aspiro/ai": "https://github.com/ashishgupta1982/aspiro-ai/archive/refs/tags/vX.Y.Z.tar.gz",
   "@anthropic-ai/sdk": "^0.36.3"
 }
 ```
 
-Pin the tag. Never `github:owner/repo` — npm rewrites that to `git+ssh://`,
+Pin the latest tag (`git tag | sort -V | tail -1`). Never `github:owner/repo` — npm rewrites that to `git+ssh://`,
 which fails on Vercel.
 
-Ships no React, so it needs no `transpilePackages` and no Tailwind content glob.
+Add it to `transpilePackages`: it is raw ESM, and `/chat` is React. `/chat` also
+needs `react`, `react-dom` and `@radix-ui/react-dialog` in the app, and its own
+`chat.css` rather than a Tailwind content glob.
 
 ## Entry points
 
 | Import | Contains | Safe in the browser |
 |---|---|---|
-| `@aspiro/ai` | model registry, `normalizeModel`, `extractJson` | yes |
+| `@aspiro/ai` | model registry, `normalizeModel`, `extractJson`, a chat's shared pieces, the admin page's helpers | yes |
+| `@aspiro/ai/chat` | the chat window, React | yes |
 | `@aspiro/ai/server` | everything above plus the SDK, tool loop, config, limits | **no** |
 | `@aspiro/ai/images` | `submitImage`, `submitRequest`, `uploadInput`, `getImageStatus`, `generateImage` on Higgsfield, `IMAGE_MODELS` | **no** (needs the API key) |
 
@@ -90,22 +61,22 @@ const { status, url } = await getImageStatus(requestId);            // one check
 
 `generateImage` (submit + wait) is for scripts and one-offs only.
 
-**Any model, not just Soul** (v0.5.0): `submitRequest({ path, body })` posts to
+**Any model, not just Soul:** `submitRequest({ path, body })` posts to
 any model path (`kling-video/v3.0/pro/image-to-video`, …) for callers that keep
 their own registry of paths and fields — Command Center's Higgsfield tab does.
 `uploadInput(buffer, contentType)` uploads a start frame or reference and
 returns the `public_url` to pass as `image_url`. `readResult` returns
 `{ status, url, kind }`, reading images, video and audio alike.
 
-Facts from Higgsfield's docs (2026-09-29) that the design rests on:
+Facts from Higgsfield's docs that the design rests on:
 
 - **Concurrency counts queued AND processing jobs** (2 on the Aspiro account).
   Over it is a 400, surfaced as `code: 'busy'` — treat as "wait", never a failure.
 - **Only a queued job can be cancelled.** A processing one runs on, holds its
   slot and is **charged when it completes** — so nothing here cancels on a
-  timeout. (v0.3.0 did; it freed nothing and paid for discarded images.)
+  timeout.
 - **Charged on success only**; `failed` / `nsfw` are free.
-- **`cancelRequest(id)`** (v0.6.0) cancels a job Higgsfield still reports as
+- **`cancelRequest(id)`** cancels a job Higgsfield still reports as
   `queued`, and it is refunded. It is for a person pressing Cancel, never for a
   timeout: a started job answers `code: 'started'` and is charged anyway.
 - **Webhooks:** `webhookUrl` adds `?hf_webhook=`. Higgsfield POSTs
@@ -137,10 +108,9 @@ TIERS.balanced  // claude-sonnet-5
 TIERS.deep      // claude-opus-5
 ```
 
-`src/models.js` is the authority for what these point at today; the tiers were
-repointed to Opus 5 and Sonnet 5 in v0.2.0. v0.7.0 adds Haiku 5.5, Sonnet 5.5,
-Opus 5.5 and Fable 5.1 to the registry without repointing a tier: they reject
-sampling params and prefill and think by default, so an app's call code changes
+`src/models.js` is the authority for what these point at today. Haiku 5.5,
+Sonnet 5.5, Opus 5.5 and Fable 5.1 are registered but no tier points at them:
+they reject sampling params and prefill and think by default, so an app's call code changes
 before it selects one (see the note in `src/models.js`). The 4.x ids are still served and are
 deliberately **not** aliased onto the 5 ids, so an app that stored a literal
 `claude-sonnet-4-6` keeps getting it — storing a tier name is what makes an app
@@ -224,6 +194,9 @@ await ask({ workload: 'chat', messages, usage: { user: userId, feature: 'assista
 
 ## The tool loop
 
+For an app that sends its own parameters. No app uses it today: they call
+`ask`, and a chat uses `runChatTurn` (below).
+
 ```js
 import { runToolLoop } from '@aspiro/ai/server';
 
@@ -242,8 +215,7 @@ const { assistantMessage, toolsUsed } = await runToolLoop({
 });
 ```
 
-Returns a **superset** of `{ assistantMessage, toolsUsed }` — the shape all four
-apps already returned — so existing call sites need no change. Also on the
+Returns `{ assistantMessage, toolsUsed }`. Also on the
 result: `usage`, `estimatedCost`, `iterations`, `exhausted`, `stopReason`,
 `response`.
 
@@ -370,9 +342,8 @@ stored in the same config, under `efforts` (`{ chat: 'low' }`), written whole by
 effort, so an app on older call code does not draw the picker.
 
 `defaults` are **fallbacks, not a description of production**. Once an admin
-saves anything the stored value wins. RunCoach's stored config had every
-workload on Haiku while its defaults file said Sonnet — the admin page is the
-authoritative answer, not the source.
+saves anything the stored value wins. The
+admin page is the authoritative answer, not the source.
 
 `requireAdmin(req, res)` returns the user, or `null` *after sending its own
 response* to deny — the same contract as `resolveOwner` in `@aspiro/media`.
@@ -473,14 +444,18 @@ const rows = extractJson(textOf(response));
 if (wasTruncated(response)) console.warn('truncated — recovered what completed');
 ```
 
-Handles a fenced block, leading prose, and — the part only MoneyHub had — a
-response cut off at `max_tokens`, salvaging every array element that finished
-before the cut. Everywhere else that response was thrown away whole.
+Handles a fenced block, leading prose, and a response cut off at `max_tokens`,
+salvaging every array element that finished before the cut. New code uses
+`askForData`, which needs none of this.
 
 ## As built, per app
 
-The **model half** is adopted suite-wide; the tool loop, rate limiter and
-caching helpers are a separate decision and remain largely unadopted.
+Every app takes its models from the resolver. Which apps call Claude through
+`createAsk`, or use the rate limiter, is quickest to grep:
+
+```bash
+grep -rl "createAsk\|createClaudeRateLimit" ../*/src
+```
 
 | App | Model config | Admin surface |
 |---|---|---|
@@ -494,17 +469,11 @@ document, and VocabularyBuilder its `AppSettings.aiModel`**, so adopting the
 resolver needed no data migration; the resolver takes the app's own
 `loadConfig`/`saveConfig`, which is what makes that possible.
 
-Before this, three apps saved their admin model choice with `fs.writeFileSync`
-— impossible on Vercel, so the save silently reverted — and five each carried a
-drifting private copy of the valid-model list.
-
 ## Tests
 
 ```bash
 npm test     # node:test, no network
 ```
 
-The tool-loop tests are the ones that matter: they encode the invariants the
-four copies disagreed on. `extractJson` was ported byte-identical from MoneyHub
-and diffed against the original rather than retyped — extracting a function is
-how you introduce a bug that never existed.
+The chat-turn and `ask` tests are the ones that matter most: every current app
+runs on them.
