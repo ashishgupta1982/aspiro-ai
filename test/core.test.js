@@ -47,8 +47,8 @@ test('Haiku keeps its date suffix and the others do not', () => {
   assert.doesNotMatch(TIERS.deep, /-\d{8}$/);
 });
 
-test('the 5.5 generation is registered without moving a tier', () => {
-  for (const id of ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5', 'claude-fable-5-1']) {
+test('the 5.5 and 5.6 generations are registered without moving a tier', () => {
+  for (const id of ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5', 'claude-sonnet-5-6', 'claude-opus-5-6', 'claude-fable-5-1']) {
     assert.ok(isValidModel(id), id);
     assert.equal(normalizeModel(id), id);
   }

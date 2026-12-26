@@ -9,8 +9,8 @@
  */
 import { modelCost } from '../models.js';
 
-// Prompt caching's prices, as a share of the model's input price, and a web
-// search's, in USD (Anthropic's public prices).
+// Prompt caching's prices, as a share of the model's input price (a model whose
+// reads cost something else has `cost.cacheRead`), and a web search's, in USD (Anthropic's public prices).
 const CACHE_READ = 0.1;
 const CACHE_WRITE = 1.25;
 const WEB_SEARCH = 0.01;
@@ -27,7 +27,7 @@ export function usageCost(model, { input = 0, output = 0, cacheRead = 0, cacheWr
   // A model with a long-prompt rate prices the whole call at it once the prompt passes its line.
   const cost = base.over && input + cacheRead + cacheWrite > base.over.tokens ? base.over : base;
   const tokens = input * cost.input + output * cost.output
-    + cacheRead * cost.input * CACHE_READ + cacheWrite * cost.input * CACHE_WRITE;
+    + cacheRead * (cost.cacheRead ?? cost.input * CACHE_READ) + cacheWrite * cost.input * CACHE_WRITE;
   return tokens / 1_000_000 + webSearches * WEB_SEARCH;
 }
 

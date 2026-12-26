@@ -99,6 +99,11 @@ test('the store needs a collection', () => {
   assert.throws(() => createUsageStore(null));
 });
 
+test('a cache read is priced at the model\'s own rate where it has one', () => {
+  assert.ok(Math.abs(usageCost('claude-sonnet-5-6', { cacheRead: 1e6 }) - 0.1) < 1e-9);
+  assert.ok(Math.abs(usageCost('claude-sonnet-4-6', { cacheRead: 1e6 }) - 0.3) < 1e-9);
+});
+
 test('a Haiku call over 100k prompt tokens is priced whole at the long rate', () => {
   const haiku = 'claude-haiku-5-5';
   assert.ok(Math.abs(usageCost(haiku, { input: 100000, output: 1000 }) - (100000 * 0.1 + 1000 * 0.5) / 1e6) < 1e-12);

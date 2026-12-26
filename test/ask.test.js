@@ -128,6 +128,19 @@ test('what it says before a web search is not part of the data', async () => {
   assert.deepEqual(data, { url: 'x' });
 });
 
+test('an answer the model says missed its shape is never used, even when it reads as data', async () => {
+  const client = fake(reply([text('{"a":1}')], 'schema_enforcement_failed'));
+  await assert.rejects(
+    createAsk({ getModels, client }).askForData({ workload: 'chat', messages: [], shape: { type: 'object', properties: {} } }),
+    (err) => err.code === 'AI_BAD_DATA',
+  );
+});
+
+test('a stored 5.5 choice reads as the 5.6 of the same level', () => {
+  assert.equal(currentModel('claude-sonnet-5-5'), 'claude-sonnet-5-6');
+  assert.equal(currentModel('claude-opus-5-5'), 'claude-opus-5-6');
+});
+
 test('data that is not data is an error', async () => {
   const client = fake(reply([text('sorry')]));
   await assert.rejects(

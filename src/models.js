@@ -12,10 +12,11 @@
  * Vercel while the only central service (Command Center) is loopback-only.
  */
 
-/** Cost is USD per million tokens, checked against Anthropic's published pricing 2026-10-17. */
+/** Cost is USD per million tokens, checked against Anthropic's published
+ * pricing. `cacheRead` is there when it is not the usual tenth of input. */
 export const MODELS = {
-  // The 5.5 generation and Fable 5.1 (added 2026-10-17) are registered, so an
-  // app can offer them, but no tier points at them yet. A repoint reaches every
+  // The 5.5 and 5.6 generations and Fable 5.1 are registered, so an app can
+  // offer them, but no tier points at them. A repoint reaches every
   // app that follows a tier on its next bump, and these are not drop-in for code
   // written against Haiku 4.5: they reject non-default `temperature`, `top_p`
   // and `top_k`, reject an assistant prefill, and think by default, so the first
@@ -29,16 +30,28 @@ export const MODELS = {
     cost: { input: 10, output: 50 },
     contextWindow: 1000000,
   },
+  'claude-opus-5-6': {
+    label: 'Opus 5.6',
+    tier: 'deep',
+    cost: { input: 4, output: 20, cacheRead: 0.2 },
+    contextWindow: 1000000,
+  },
+  'claude-sonnet-5-6': {
+    label: 'Sonnet 5.6',
+    tier: 'balanced',
+    cost: { input: 2, output: 10, cacheRead: 0.1 },
+    contextWindow: 1000000,
+  },
   'claude-opus-5-5': {
     label: 'Opus 5.5',
     tier: 'deep',
-    cost: { input: 4, output: 20 },
+    cost: { input: 4, output: 20, cacheRead: 0.2 },
     contextWindow: 1000000,
   },
   'claude-sonnet-5-5': {
     label: 'Sonnet 5.5',
     tier: 'balanced',
-    cost: { input: 2, output: 10 },
+    cost: { input: 2, output: 10, cacheRead: 0.1 },
     contextWindow: 1000000,
   },
   // `over`: a call whose prompt passes 100k tokens is priced at these rates, whole.
@@ -156,8 +169,8 @@ export function normalizeModel(stored, fallback = TIERS.balanced) {
  */
 export const CURRENT_MODELS = {
   fast: 'claude-haiku-5-5',
-  balanced: 'claude-sonnet-5-5',
-  deep: 'claude-opus-5-5',
+  balanced: 'claude-sonnet-5-6',
+  deep: 'claude-opus-5-6',
 };
 
 const TIER_BLURBS = {

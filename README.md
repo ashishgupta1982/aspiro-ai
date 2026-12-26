@@ -108,8 +108,8 @@ TIERS.balanced  // claude-sonnet-5
 TIERS.deep      // claude-opus-5
 ```
 
-`src/models.js` is the authority for what these point at today. Haiku 5.5,
-Sonnet 5.5, Opus 5.5 and Fable 5.1 are registered but no tier points at them:
+`src/models.js` is the authority for what these point at today. The 5.5 and
+5.6 generations and Fable 5.1 are registered but no tier points at them:
 they reject sampling params and prefill and think by default, so an app's call code changes
 before it selects one (see the note in `src/models.js`). The 4.x ids are still served and are
 deliberately **not** aliased onto the 5 ids, so an app that stored a literal
@@ -145,7 +145,8 @@ const { data } = await askForData({ workload: 'general', shape, messages }); // 
 ```
 
 - Both take what `messages.create` takes, with `workload` in place of `model`,
-  and work the same on every model in `CURRENT_MODELS`.
+  and work the same on every model in `CURRENT_MODELS` (Haiku 5.5, Sonnet 5.6 and
+  Opus 5.6). A stored older id reads as the current one of its level.
 - `shape` is a JSON schema with an object at the top. List every property in
   `required` unless it may be missing: at most about 24 can be optional.
 - `onText` streams the answer as it is written; `max_tokens` overrides the
@@ -185,7 +186,8 @@ await ask({ workload: 'chat', messages, usage: { user: userId, feature: 'assista
   London day, `_id` `"user:feature:YYYY-MM-DD"`, adding `calls`, the token
   counts, `webSearches`, `costUsd` and `models.<id>`. About 300 bytes a day
   each: keep them as long as wanted.
-- `costUsd` is `usageCost` at public prices, cache reads at a tenth of input,
+- `costUsd` is `usageCost` at public prices, cache reads at a tenth of input (or
+  the model's own rate),
   writes at 1.25 times, a web search at a cent: a gauge, not an invoice. A
   model with a long-prompt rate (`cost.over`, Haiku 5.5 past 100k tokens)
   prices the whole call at it.

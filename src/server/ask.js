@@ -71,8 +71,8 @@ export function createAsk({ getModels, getEfforts, effort: usualEffort = 'medium
 
   /**
    * One call. Takes what `messages.create` takes, with `workload` in place of
-   * `model`, and `effort` only to override the workload's own. Throws an AiError when the model declines, or runs out of room
-   * part-way, so half an answer is never used as a whole one.
+   * `model`, and `effort` only to override the workload's own. Throws an AiError when the model declines, runs out of room
+   * part-way, or says its answer missed the shape, so half an answer is never used as a whole one.
    *
    * `onText`, if given, is called with each piece of the answer as it is
    * written. The whole response is still returned at the end.
@@ -117,6 +117,8 @@ export function createAsk({ getModels, getEfforts, effort: usualEffort = 'medium
       throw new AiError('AI_DECLINED', 'The model declined this request', { ...debug, category: response.stop_details?.category });
     }
     if (response.stop_reason === 'max_tokens') throw new AiError('AI_CUT_OFF', 'The answer was cut off at max_tokens', debug);
+    // From the 5.6 models: the answer may not fit the shape it was asked for.
+    if (response.stop_reason === 'schema_enforcement_failed') throw new AiError('AI_BAD_DATA', 'The answer did not fit its shape', debug);
     return response;
   }
 
